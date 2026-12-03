@@ -306,6 +306,9 @@
                     <h3 id="modal-match-title" class="font-bold text-sm text-white truncate">Team Burnie vs. Team Port</h3>
                 </div>
                 <div class="flex items-center space-x-2 flex-shrink-0">
+                    <button id="modal-lock-match-btn" onclick="toggleMatchLock(currentMatchId)" class="hidden text-[10px] px-2.5 py-1.5 rounded-lg font-bold border transition">
+                        <i class="fa-solid fa-lock-open mr-1"></i>Unlocked
+                    </button>
                     <button id="modal-edit-pairings-btn" onclick="openPairingModal(currentMatchId)" class="hidden text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1.5 rounded-lg font-bold hover:bg-amber-500/30">
                         <i class="fa-solid fa-user-pen mr-1"></i>Edit Players
                     </button>
@@ -324,7 +327,7 @@
 
             <div id="modal-locked-banner" class="hidden bg-rose-950/80 border-b border-rose-800/70 px-4 py-2 text-[11px] font-semibold text-rose-200 flex items-center justify-center space-x-1.5">
                 <i class="fa-solid fa-lock text-rose-400"></i>
-                <span>This session is locked by Admin — View Only</span>
+                <span id="modal-locked-banner-text">This match is locked by Admin — View Only</span>
             </div>
 
             <!-- 9-Hole Selector Strip -->
@@ -609,83 +612,101 @@
         // 24 Total Players (Captains pre-assigned; remaining 22 players unassigned prior to draft)
         const defaultRosters = {
             burnie: [
-                { id: 'b1', name: 'Chris Burnett (C)', hcp: 6, typicalScore: '', photo: '' },
-                { id: 'b2', name: 'Burnie Player 2', hcp: 8, typicalScore: '', photo: '' },
-                { id: 'b3', name: 'Burnie Player 3', hcp: 10, typicalScore: '', photo: '' },
-                { id: 'b4', name: 'Burnie Player 4', hcp: 11, typicalScore: '', photo: '' },
-                { id: 'b5', name: 'Burnie Player 5', hcp: 13, typicalScore: '', photo: '' },
-                { id: 'b6', name: 'Burnie Player 6', hcp: 14, typicalScore: '', photo: '' },
-                { id: 'b7', name: 'Burnie Player 7', hcp: 16, typicalScore: '', photo: '' },
-                { id: 'b8', name: 'Burnie Player 8', hcp: 17, typicalScore: '', photo: '' },
-                { id: 'b9', name: 'Burnie Player 9', hcp: 19, typicalScore: '', photo: '' },
-                { id: 'b10', name: 'Burnie Player 10', hcp: 20, typicalScore: '', photo: '' },
-                { id: 'b11', name: 'Burnie Player 11', hcp: 22, typicalScore: '', photo: '' },
-                { id: 'b12', name: 'Burnie Player 12', hcp: 24, typicalScore: '', photo: '' }
+                { id: 'b1', name: 'Chris Burnett (C)', hcp: 6, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b2', name: 'Burnie Player 2', hcp: 8, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b3', name: 'Burnie Player 3', hcp: 10, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b4', name: 'Burnie Player 4', hcp: 11, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b5', name: 'Burnie Player 5', hcp: 13, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b6', name: 'Burnie Player 6', hcp: 14, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b7', name: 'Burnie Player 7', hcp: 16, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b8', name: 'Burnie Player 8', hcp: 17, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b9', name: 'Burnie Player 9', hcp: 19, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b10', name: 'Burnie Player 10', hcp: 20, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b11', name: 'Burnie Player 11', hcp: 22, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b12', name: 'Burnie Player 12', hcp: 24, typicalScore: '', photo: '', defaultTee: '' }
             ],
             port: [
-                { id: 'p1', name: 'Kevin Davenport (C)', hcp: 7, typicalScore: '', photo: '' },
-                { id: 'p2', name: 'Port Player 2', hcp: 9, typicalScore: '', photo: '' },
-                { id: 'p3', name: 'Port Player 3', hcp: 10, typicalScore: '', photo: '' },
-                { id: 'p4', name: 'Port Player 4', hcp: 12, typicalScore: '', photo: '' },
-                { id: 'p5', name: 'Port Player 5', hcp: 13, typicalScore: '', photo: '' },
-                { id: 'p6', name: 'Port Player 6', hcp: 15, typicalScore: '', photo: '' },
-                { id: 'p7', name: 'Port Player 7', hcp: 16, typicalScore: '', photo: '' },
-                { id: 'p8', name: 'Port Player 8', hcp: 18, typicalScore: '', photo: '' },
-                { id: 'p9', name: 'Port Player 9', hcp: 19, typicalScore: '', photo: '' },
-                { id: 'p10', name: 'Port Player 10', hcp: 21, typicalScore: '', photo: '' },
-                { id: 'p11', name: 'Port Player 11', hcp: 23, typicalScore: '', photo: '' },
-                { id: 'p12', name: 'Port Player 12', hcp: 25, typicalScore: '', photo: '' }
+                { id: 'p1', name: 'Kevin Davenport (C)', hcp: 7, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p2', name: 'Port Player 2', hcp: 9, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p3', name: 'Port Player 3', hcp: 10, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p4', name: 'Port Player 4', hcp: 12, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p5', name: 'Port Player 5', hcp: 13, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p6', name: 'Port Player 6', hcp: 15, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p7', name: 'Port Player 7', hcp: 16, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p8', name: 'Port Player 8', hcp: 18, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p9', name: 'Port Player 9', hcp: 19, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p10', name: 'Port Player 10', hcp: 21, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p11', name: 'Port Player 11', hcp: 23, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p12', name: 'Port Player 12', hcp: 25, typicalScore: '', photo: '', defaultTee: '' }
             ],
             unassigned: []
         };
 
         const initialPreDraftRosters = {
             burnie: [
-                { id: 'b1', name: 'Chris Burnett (C)', hcp: 6, typicalScore: '', photo: '' }
+                { id: 'b1', name: 'Chris Burnett (C)', hcp: 6, typicalScore: '', photo: '', defaultTee: '' }
             ],
             port: [
-                { id: 'p1', name: 'Kevin Davenport (C)', hcp: 7, typicalScore: '', photo: '' }
+                { id: 'p1', name: 'Kevin Davenport (C)', hcp: 7, typicalScore: '', photo: '', defaultTee: '' }
             ],
             unassigned: [
-                { id: 'b2', name: 'Player 3', hcp: 8, typicalScore: '', photo: '' },
-                { id: 'p2', name: 'Player 4', hcp: 9, typicalScore: '', photo: '' },
-                { id: 'b3', name: 'Player 5', hcp: 10, typicalScore: '', photo: '' },
-                { id: 'p3', name: 'Player 6', hcp: 10, typicalScore: '', photo: '' },
-                { id: 'b4', name: 'Player 7', hcp: 11, typicalScore: '', photo: '' },
-                { id: 'p4', name: 'Player 8', hcp: 12, typicalScore: '', photo: '' },
-                { id: 'b5', name: 'Player 9', hcp: 13, typicalScore: '', photo: '' },
-                { id: 'p5', name: 'Player 10', hcp: 13, typicalScore: '', photo: '' },
-                { id: 'b6', name: 'Player 11', hcp: 14, typicalScore: '', photo: '' },
-                { id: 'p6', name: 'Player 12', hcp: 15, typicalScore: '', photo: '' },
-                { id: 'b7', name: 'Player 13', hcp: 16, typicalScore: '', photo: '' },
-                { id: 'p7', name: 'Player 14', hcp: 16, typicalScore: '', photo: '' },
-                { id: 'b8', name: 'Player 15', hcp: 17, typicalScore: '', photo: '' },
-                { id: 'p8', name: 'Player 16', hcp: 18, typicalScore: '', photo: '' },
-                { id: 'b9', name: 'Player 17', hcp: 19, typicalScore: '', photo: '' },
-                { id: 'p9', name: 'Player 18', hcp: 19, typicalScore: '', photo: '' },
-                { id: 'b10', name: 'Player 19', hcp: 20, typicalScore: '', photo: '' },
-                { id: 'p10', name: 'Player 20', hcp: 21, typicalScore: '', photo: '' },
-                { id: 'b11', name: 'Player 21', hcp: 22, typicalScore: '', photo: '' },
-                { id: 'p11', name: 'Player 22', hcp: 23, typicalScore: '', photo: '' },
-                { id: 'b12', name: 'Player 23', hcp: 24, typicalScore: '', photo: '' },
-                { id: 'p12', name: 'Player 24', hcp: 25, typicalScore: '', photo: '' }
+                { id: 'b2', name: 'Player 3', hcp: 8, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p2', name: 'Player 4', hcp: 9, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b3', name: 'Player 5', hcp: 10, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p3', name: 'Player 6', hcp: 10, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b4', name: 'Player 7', hcp: 11, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p4', name: 'Player 8', hcp: 12, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b5', name: 'Player 9', hcp: 13, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p5', name: 'Player 10', hcp: 13, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b6', name: 'Player 11', hcp: 14, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p6', name: 'Player 12', hcp: 15, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b7', name: 'Player 13', hcp: 16, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p7', name: 'Player 14', hcp: 16, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b8', name: 'Player 15', hcp: 17, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p8', name: 'Player 16', hcp: 18, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b9', name: 'Player 17', hcp: 19, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p9', name: 'Player 18', hcp: 19, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b10', name: 'Player 19', hcp: 20, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p10', name: 'Player 20', hcp: 21, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b11', name: 'Player 21', hcp: 22, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p11', name: 'Player 22', hcp: 23, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'b12', name: 'Player 23', hcp: 24, typicalScore: '', photo: '', defaultTee: '' },
+                { id: 'p12', name: 'Player 24', hcp: 25, typicalScore: '', photo: '', defaultTee: '' }
             ]
         };
 
-        // 6 Independent 9-Hole Session Course Configurations (with 9-Hole Rating & Slope)
+        const AVAILABLE_FORMATS = [
+            'Scramble',
+            'Better Score',
+            'Combined Score',
+            'Shamble',
+            'Alternate Shot',
+            'Greensomes',
+            'Singles'
+        ];
+
+        const TEAM_ENTRY_FORMATS = ['Scramble', 'Alternate Shot', 'Greensomes'];
+
+        // 6 Independent 9-Hole Session Course Configurations (with Format & Multiple Tee Boxes)
         const makeDefaultNine = (startNum) => Array.from({ length: 9 }, (_, i) => ({
             num: startNum + i,
             par: [4, 4, 5, 3, 4, 4, 3, 5, 4][i],
             hcp: [4, 2, 6, 8, 1, 5, 9, 3, 7][i]
         }));
 
+        const makeDefaultTees = (baseRating, baseSlope) => [
+            { id: 'tee_back', name: 'Back / Blue', rating: Number((baseRating + 0.8).toFixed(1)), slope: baseSlope + 4 },
+            { id: 'tee_mid', name: 'Middle / White', rating: baseRating, slope: baseSlope },
+            { id: 'tee_fwd', name: 'Forward / Gold', rating: Number((baseRating - 1.1).toFixed(1)), slope: Math.max(55, baseSlope - 6) }
+        ];
+
         const defaultSessionCourses = {
-            1: { label: 'D1 • S1', courseName: 'Day 1 - First 9 (Scramble)', rating: 35.8, slope: 128, holes: makeDefaultNine(1) },
-            2: { label: 'D1 • S2', courseName: 'Day 1 - Second 9 (Better Score)', rating: 36.0, slope: 130, holes: makeDefaultNine(10) },
-            3: { label: 'D1 • S3', courseName: 'Day 1 - Third 9 (Combined)', rating: 35.9, slope: 129, holes: makeDefaultNine(19) },
-            4: { label: 'D2 • S1', courseName: 'Day 2 - First 9 (Shamble)', rating: 36.1, slope: 131, holes: makeDefaultNine(1) },
-            5: { label: 'D2 • S2', courseName: 'Day 2 - Second 9 (Alt Shot)', rating: 36.2, slope: 132, holes: makeDefaultNine(10) },
-            6: { label: 'D2 • S3', courseName: 'Day 2 - Third 9 (Singles)', rating: 36.0, slope: 130, holes: makeDefaultNine(19) }
+            1: { label: 'D1 • S1', format: 'Scramble', courseName: 'Day 1 - First 9 (Scramble)', rating: 35.8, slope: 128, tees: makeDefaultTees(35.8, 128), holes: makeDefaultNine(1) },
+            2: { label: 'D1 • S2', format: 'Better Score', courseName: 'Day 1 - Second 9 (Better Score)', rating: 36.0, slope: 130, tees: makeDefaultTees(36.0, 130), holes: makeDefaultNine(10) },
+            3: { label: 'D1 • S3', format: 'Combined Score', courseName: 'Day 1 - Third 9 (Combined)', rating: 35.9, slope: 129, tees: makeDefaultTees(35.9, 129), holes: makeDefaultNine(19) },
+            4: { label: 'D2 • S1', format: 'Shamble', courseName: 'Day 2 - First 9 (Shamble)', rating: 36.1, slope: 131, tees: makeDefaultTees(36.1, 131), holes: makeDefaultNine(1) },
+            5: { label: 'D2 • S2', format: 'Alternate Shot', courseName: 'Day 2 - Second 9 (Alt Shot)', rating: 36.2, slope: 132, tees: makeDefaultTees(36.2, 132), holes: makeDefaultNine(10) },
+            6: { label: 'D2 • S3', format: 'Singles', courseName: 'Day 2 - Third 9 (Singles)', rating: 36.0, slope: 130, tees: makeDefaultTees(36.0, 130), holes: makeDefaultNine(19) }
         };
 
         // 42 Total Matches = 42 Total Points (21.5 to Win)
@@ -696,6 +717,8 @@
                     id: `s1_m${i + 1}`, session: 1, format: 'Scramble', teamEntryOnly: true,
                     burnie: [`b${i * 2 + 1}`, `b${i * 2 + 2}`],
                     port: [`p${i * 2 + 1}`, `p${i * 2 + 2}`],
+                    playerTees: {},
+                    locked: false,
                     scores: {}
                 });
             }
@@ -704,6 +727,8 @@
                     id: `s2_m${i + 1}`, session: 2, format: 'Better Score', teamEntryOnly: false,
                     burnie: [`b${i * 2 + 1}`, `b${i * 2 + 2}`],
                     port: [`p${((i * 2 + 2) % 12) + 1}`, `p${((i * 2 + 3) % 12) + 1}`],
+                    playerTees: {},
+                    locked: false,
                     scores: {}
                 });
             }
@@ -712,6 +737,8 @@
                     id: `s3_m${i + 1}`, session: 3, format: 'Combined Score', teamEntryOnly: false,
                     burnie: [`b${i * 2 + 1}`, `b${i * 2 + 2}`],
                     port: [`p${((i * 2 + 4) % 12) + 1}`, `p${((i * 2 + 5) % 12) + 1}`],
+                    playerTees: {},
+                    locked: false,
                     scores: {}
                 });
             }
@@ -720,6 +747,8 @@
                     id: `s4_m${i + 1}`, session: 4, format: 'Shamble', teamEntryOnly: false,
                     burnie: [`b${i + 1}`, `b${12 - i}`],
                     port: [`p${i + 1}`, `p${12 - i}`],
+                    playerTees: {},
+                    locked: false,
                     scores: {}
                 });
             }
@@ -728,6 +757,8 @@
                     id: `s5_m${i + 1}`, session: 5, format: 'Alternate Shot', teamEntryOnly: true,
                     burnie: [`b${i + 1}`, `b${((i + 6) % 12) + 1}`],
                     port: [`p${((i + 1) % 12) + 1}`, `p${((i + 7) % 12) + 1}`],
+                    playerTees: {},
+                    locked: false,
                     scores: {}
                 });
             }
@@ -736,6 +767,8 @@
                     id: `s6_m${i + 1}`, session: 6, format: 'Singles', teamEntryOnly: false,
                     burnie: [`b${i + 1}`],
                     port: [`p${i + 1}`],
+                    playerTees: {},
+                    locked: false,
                     scores: {}
                 });
             }
@@ -790,19 +823,50 @@
         let activeSkillsSubTab = 'leaderboard';
         let venueHouses = {
             house1: {
-                address: '2560 Shanti Dr, Kissimmee, FL 34746',
-                instructions: 'Check-in Sat 9/25 no earlier than 4:00 PM • Check-out Sat 10/2 no later than 10:00 AM. 12 BR / 11 BA Full-Week House.'
+                address: '7853 Sun Vista Way, Kissimmee, FL 34747',
+                instructions: 'House #1 (Sat 9/25 – Sat 10/2): Check-in 4:00 PM / Check-out 10:00 AM. 12 Bed / 11 Bath.'
             },
             house2: {
-                address: '2567 Shanti Dr, Kissimmee, FL 34746',
-                instructions: 'Check-in Sun 9/26 no earlier than 4:00 PM • Check-out Thu 9/30 no later than 10:00 AM. 12 BR / 11 BA Core-Days House.'
+                address: '7858 Sun Vista Way, Kissimmee, FL 34747',
+                instructions: 'House #2 (Sun 9/26 – Thu 9/30): Check-in 4:00 PM / Check-out 10:00 AM. 12 Bed / 11 Bath.'
             }
         };
         let customLogoUrl = '';
         let uploadedMedia = [];
+
         let rosters = JSON.parse(JSON.stringify(initialPreDraftRosters));
         let sessionCourses = JSON.parse(JSON.stringify(defaultSessionCourses));
         let matches = createDefaultMatches();
+
+        function ensureSessionTeesAndFormats() {
+            for (let s = 1; s <= 6; s++) {
+                const sc = sessionCourses[s];
+                if (!sc) continue;
+                if (sc.rating === undefined) sc.rating = defaultSessionCourses[s].rating;
+                if (sc.slope === undefined) sc.slope = defaultSessionCourses[s].slope;
+                if (!sc.format) sc.format = defaultSessionCourses[s].format;
+                if (!Array.isArray(sc.tees) || sc.tees.length === 0) {
+                    sc.tees = [
+                        { id: 'tee_mid', name: 'Standard Tee', rating: Number(sc.rating) || 36.0, slope: Number(sc.slope) || 113 }
+                    ];
+                }
+            }
+            matches.forEach(m => {
+                if (!m.playerTees || typeof m.playerTees !== 'object') m.playerTees = {};
+                if (typeof m.locked !== 'boolean') m.locked = false;
+                const sessionFmt = sessionCourses[m.session]?.format;
+                if (sessionFmt) {
+                    m.format = sessionFmt;
+                    m.teamEntryOnly = TEAM_ENTRY_FORMATS.includes(sessionFmt);
+                }
+            });
+            ['burnie', 'port', 'unassigned'].forEach(k => {
+                (rosters[k] || []).forEach(p => {
+                    if (p.typicalScore === undefined) p.typicalScore = '';
+                    if (p.defaultTee === undefined) p.defaultTee = '';
+                });
+            });
+        }
 
         function loadState() {
             try {
@@ -814,20 +878,11 @@
                     if (parsed.rosters) {
                         rosters = parsed.rosters;
                         if (!Array.isArray(rosters.unassigned)) rosters.unassigned = [];
-                        ['burnie', 'port', 'unassigned'].forEach(k => {
-                            (rosters[k] || []).forEach(p => {
-                                if (p.typicalScore === undefined) p.typicalScore = '';
-                            });
-                        });
                     }
                     if (parsed.sessionCourses) {
                         sessionCourses = parsed.sessionCourses;
-                        for (let s = 1; s <= 6; s++) {
-                            if (sessionCourses[s].rating === undefined) sessionCourses[s].rating = defaultSessionCourses[s].rating;
-                            if (sessionCourses[s].slope === undefined) sessionCourses[s].slope = defaultSessionCourses[s].slope;
-                        }
                     }
-                    if (parsed.matches && parsed.matches.length === 42) matches = parsed.matches;
+                    if (parsed.matches && parsed.matches.length >= 36) matches = parsed.matches;
                     if (parsed.adminPin) adminPin = parsed.adminPin;
                     if (parsed.sessionLocks) sessionLocks = Object.assign({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: false }, parsed.sessionLocks);
                     if (parsed.skinsConfig) {
@@ -857,6 +912,8 @@
             } catch (e) {
                 console.error('Failed to load saved state', e);
             }
+            ensureSessionTeesAndFormats();
+            updateSessionTabLabels();
             applyLogoSource();
             try {
                 const embeddedMediaEl = document.getElementById('embedded-tournament-media');
@@ -874,20 +931,11 @@
             if (parsed.rosters) {
                 rosters = parsed.rosters;
                 if (!Array.isArray(rosters.unassigned)) rosters.unassigned = [];
-                ['burnie', 'port', 'unassigned'].forEach(k => {
-                    (rosters[k] || []).forEach(p => {
-                        if (p.typicalScore === undefined) p.typicalScore = '';
-                    });
-                });
             }
             if (parsed.sessionCourses) {
                 sessionCourses = parsed.sessionCourses;
-                for (let s = 1; s <= 6; s++) {
-                    if (sessionCourses[s].rating === undefined) sessionCourses[s].rating = defaultSessionCourses[s].rating;
-                    if (sessionCourses[s].slope === undefined) sessionCourses[s].slope = defaultSessionCourses[s].slope;
-                }
             }
-            if (parsed.matches && parsed.matches.length === 42) matches = parsed.matches;
+            if (parsed.matches && parsed.matches.length >= 36) matches = parsed.matches;
             if (parsed.adminPin) adminPin = parsed.adminPin;
             if (parsed.sessionLocks) sessionLocks = Object.assign({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: false }, parsed.sessionLocks);
             if (parsed.skinsConfig) {
@@ -918,6 +966,9 @@
                 uploadedMedia = parsed.uploadedMedia;
                 try { localStorage.setItem(MEDIA_STORAGE_KEY, JSON.stringify(uploadedMedia)); } catch (e) {}
             }
+
+            ensureSessionTeesAndFormats();
+            updateSessionTabLabels();
 
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
@@ -1043,11 +1094,39 @@
             return c.holes.reduce((sum, h) => sum + (Number(h.par) || 4), 0);
         }
 
-        function calculateNineHoleCH(hi, sessionNum) {
+        function getSessionTees(sessionNum) {
+            const c = sessionCourses[sessionNum];
+            if (c && Array.isArray(c.tees) && c.tees.length > 0) {
+                return c.tees;
+            }
+            return [{ id: 'tee_default', name: 'Standard Tee', rating: Number(c?.rating) || 36.0, slope: Number(c?.slope) || 113 }];
+        }
+
+        function getPlayerEffectiveTee(sessionNum, playerId, matchObj = null) {
+            const tees = getSessionTees(sessionNum);
+            const targetMatch = matchObj || matches.find(m => m.session === sessionNum && (m.burnie.includes(playerId) || m.port.includes(playerId)));
+            const assignedTeeId = targetMatch && targetMatch.playerTees ? targetMatch.playerTees[playerId] : '';
+            if (assignedTeeId) {
+                const found = tees.find(t => t.id === assignedTeeId);
+                if (found) return found;
+            }
+            const player = getPlayerById(playerId);
+            if (player && player.defaultTee) {
+                const byId = tees.find(t => t.id === player.defaultTee);
+                if (byId) return byId;
+                const byName = tees.find(t => t.name.toLowerCase() === String(player.defaultTee).trim().toLowerCase());
+                if (byName) return byName;
+            }
+            // Default to middle/first available tee
+            return tees[Math.min(1, tees.length - 1)] || tees[0];
+        }
+
+        function calculateNineHoleCH(hi, sessionNum, teeObj = null) {
             const c = sessionCourses[sessionNum];
             const par9 = getNineHolePar(sessionNum);
-            const rating9 = Number(c.rating) || 36.0;
-            const slope9 = Number(c.slope) || 113;
+            const activeTee = teeObj || getSessionTees(sessionNum)[0];
+            const rating9 = Number(activeTee?.rating ?? c.rating) || 36.0;
+            const slope9 = Number(activeTee?.slope ?? c.slope) || 113;
             const ch = (Number(hi) / 2) * (slope9 / 113) + (rating9 - par9);
             return Math.round(ch);
         }
@@ -1060,22 +1139,47 @@
             return base + (hcpRank <= rem ? 1 : 0);
         }
 
+        function getSessionFormatName(sessionNum) {
+            return sessionCourses[sessionNum]?.format || defaultSessionCourses[sessionNum]?.format || 'Better Score';
+        }
+
+        function updateSessionTabLabels() {
+            for (let i = 1; i <= 6; i++) {
+                const btn = document.getElementById(`tab-session-${i}`);
+                if (!btn) continue;
+                const day = i <= 3 ? 1 : 2;
+                const ses = ((i - 1) % 3) + 1;
+                const fmt = getSessionFormatName(i);
+                const shortFmt = fmt === 'Combined Score' ? 'Combined' : (fmt === 'Alternate Shot' ? 'Alt Shot' : fmt);
+                btn.innerText = `D${day} S${ses}: ${shortFmt}`;
+            }
+        }
+
         function calculateMatchHandicaps(match) {
             const s = match.session;
-            if (match.teamEntryOnly) {
+            const fmt = getSessionFormatName(s);
+            const isTeam = TEAM_ENTRY_FORMATS.includes(fmt);
+
+            if (isTeam) {
                 const bPlayers = match.burnie.map(id => getPlayerById(id));
                 const pPlayers = match.port.map(id => getPlayerById(id));
-                const bCHs = bPlayers.map(p => calculateNineHoleCH(p.hcp, s));
-                const pCHs = pPlayers.map(p => calculateNineHoleCH(p.hcp, s));
+                const bCHs = bPlayers.map(p => calculateNineHoleCH(p.hcp, s, getPlayerEffectiveTee(s, p.id, match)));
+                const pCHs = pPlayers.map(p => calculateNineHoleCH(p.hcp, s, getPlayerEffectiveTee(s, p.id, match)));
 
                 let bPH = 0;
                 let pPH = 0;
-                if (s === 1) {
+                if (fmt === 'Scramble') {
                     const bSorted = [...bCHs].sort((a, b) => a - b);
                     const pSorted = [...pCHs].sort((a, b) => a - b);
                     bPH = Math.round((bSorted[0] || 0) * 0.35 + (bSorted[1] || 0) * 0.15);
                     pPH = Math.round((pSorted[0] || 0) * 0.35 + (pSorted[1] || 0) * 0.15);
+                } else if (fmt === 'Greensomes') {
+                    const bSorted = [...bCHs].sort((a, b) => a - b);
+                    const pSorted = [...pCHs].sort((a, b) => a - b);
+                    bPH = Math.round((bSorted[0] || 0) * 0.60 + (bSorted[1] || 0) * 0.40);
+                    pPH = Math.round((pSorted[0] || 0) * 0.60 + (pSorted[1] || 0) * 0.40);
                 } else {
+                    // Alternate Shot (50% combined CH)
                     bPH = Math.round(((bCHs[0] || 0) + (bCHs[1] || 0)) * 0.50);
                     pPH = Math.round(((pCHs[0] || 0) + (pCHs[1] || 0)) * 0.50);
                 }
@@ -1087,16 +1191,17 @@
                 };
             }
 
-            const allowance = (s === 2) ? 0.90 : (s === 4 ? 0.70 : 1.00);
+            const allowance = (fmt === 'Better Score') ? 0.90 : (fmt === 'Shamble' ? 0.70 : 1.00);
             const res = { isTeam: false, burnie: {}, port: {} };
             let lowPH = Infinity;
 
             ['burnie', 'port'].forEach(side => {
                 match[side].forEach(pid => {
                     const p = getPlayerById(pid);
-                    const ch = calculateNineHoleCH(p.hcp, s);
+                    const teeObj = getPlayerEffectiveTee(s, pid, match);
+                    const ch = calculateNineHoleCH(p.hcp, s, teeObj);
                     const ph = Math.round(ch * allowance);
-                    res[side][pid] = { ch, ph, mh: 0 };
+                    res[side][pid] = { ch, ph, mh: 0, tee: teeObj };
                     if (ph < lowPH) lowPH = ph;
                 });
             });
@@ -1113,6 +1218,7 @@
 
         function calculateMatchStatus(match) {
             const hdcpInfo = calculateMatchHandicaps(match);
+            const fmt = getSessionFormatName(match.session);
             let burnieWon = 0;
             let portWon = 0;
             let completed = 0;
@@ -1124,7 +1230,7 @@
                 let bHoleNet = null;
                 let pHoleNet = null;
 
-                if (match.teamEntryOnly) {
+                if (hdcpInfo.isTeam) {
                     const bRaw = hs.burnieTeam;
                     const pRaw = hs.portTeam;
                     if (bRaw === undefined || bRaw === '' || pRaw === undefined || pRaw === '') continue;
@@ -1146,7 +1252,7 @@
                         return parseInt(hs.port[pid], 10) - str;
                     });
 
-                    if (match.session === 3) {
+                    if (fmt === 'Combined Score') {
                         bHoleNet = bNets.reduce((a, b) => a + b, 0);
                         pHoleNet = pNets.reduce((a, b) => a + b, 0);
                     } else {
@@ -1242,21 +1348,113 @@
         }
         window.toggleSessionLock = toggleSessionLock;
 
+        function isMatchLocked(match) {
+            if (!match) return true;
+            return !!sessionLocks[match.session] || !!match.locked;
+        }
+
+        function toggleMatchLock(matchId) {
+            if (!isAdmin) return;
+            const match = matches.find(m => m.id === matchId);
+            if (!match) return;
+            match.locked = !match.locked;
+            saveState();
+            if (activeTab === 'matches') renderMatches();
+            if (currentMatchId === matchId) {
+                updateModalLockUI(match);
+                renderActiveHoleCard();
+            }
+            showToast(match.locked ? 'Match locked (View Only)' : 'Match unlocked for scoring');
+        }
+        window.toggleMatchLock = toggleMatchLock;
+
+        function changeSessionFormat(sessionNum, newFormat) {
+            if (!isAdmin || !AVAILABLE_FORMATS.includes(newFormat)) return;
+            const prevFormat = getSessionFormatName(sessionNum);
+            sessionCourses[sessionNum].format = newFormat;
+            const isTeam = TEAM_ENTRY_FORMATS.includes(newFormat);
+            const isSingles = newFormat === 'Singles';
+            const wasSingles = prevFormat === 'Singles';
+
+            // Rebuild match structures for this session if switching between Singles (12x 1v1) and 2-man (6x 2v2)
+            if (isSingles !== wasSingles) {
+                const otherMatches = matches.filter(m => m.session !== sessionNum);
+                const newSessionMatches = [];
+                if (isSingles) {
+                    for (let i = 0; i < 12; i++) {
+                        newSessionMatches.push({
+                            id: `s${sessionNum}_m${i + 1}`,
+                            session: sessionNum,
+                            format: newFormat,
+                            teamEntryOnly: false,
+                            burnie: [rosters.burnie[i]?.id || `b${i + 1}`],
+                            port: [rosters.port[i]?.id || `p${i + 1}`],
+                            playerTees: {},
+                            locked: false,
+                            scores: {}
+                        });
+                    }
+                } else {
+                    for (let i = 0; i < 6; i++) {
+                        newSessionMatches.push({
+                            id: `s${sessionNum}_m${i + 1}`,
+                            session: sessionNum,
+                            format: newFormat,
+                            teamEntryOnly: isTeam,
+                            burnie: [rosters.burnie[i * 2]?.id || `b${i * 2 + 1}`, rosters.burnie[i * 2 + 1]?.id || `b${i * 2 + 2}`],
+                            port: [rosters.port[i * 2]?.id || `p${i * 2 + 1}`, rosters.port[i * 2 + 1]?.id || `p${i * 2 + 2}`],
+                            playerTees: {},
+                            locked: false,
+                            scores: {}
+                        });
+                    }
+                }
+                matches = [...otherMatches, ...newSessionMatches].sort((a, b) => a.session - b.session || a.id.localeCompare(b.id, undefined, { numeric: true }));
+            } else {
+                matches.filter(m => m.session === sessionNum).forEach(m => {
+                    m.format = newFormat;
+                    m.teamEntryOnly = isTeam;
+                });
+            }
+
+            updateSessionTabLabels();
+            saveState();
+            renderCurrentView();
+            showToast(`Session ${sessionNum} format set to ${newFormat}`);
+        }
+        window.changeSessionFormat = changeSessionFormat;
+
         function renderSessionBanner() {
             const card = document.getElementById('session-description-card');
             if (!card) return;
-            const infoMap = {
-                1: 'Day 1 • Session 1 (Scramble): 6 matches (2v2). Team plays from best shot on each stroke (35% Low / 15% High CH).',
-                2: 'Day 1 • Session 2 (Better Score): 6 matches (2v2). Best Net ball of partners counts (90% CH).',
-                3: 'Day 1 • Session 3 (Combined Score): 6 matches (2v2). Combined Net score of both partners counts (100% CH).',
-                4: 'Day 2 • Session 1 (Shamble): 6 matches (2v2). Best drive, then play own ball Net (70% CH).',
-                5: 'Day 2 • Session 2 (Alternate Shot): 6 matches (2v2). Alternate hitting same ball (50% Combined CH).',
-                6: 'Day 2 • Session 3 (Singles): 12 head-to-head 1v1 matches (100% CH).'
+            const formatRulesDesc = {
+                'Scramble': '6 matches (2v2). Team plays from best shot on each stroke (35% Low / 15% High CH).',
+                'Better Score': '6 matches (2v2). Best Net ball of partners counts (90% CH).',
+                'Combined Score': '6 matches (2v2). Combined Net score of both partners counts (100% CH).',
+                'Shamble': '6 matches (2v2). Best drive, then play own ball Net (70% CH).',
+                'Alternate Shot': '6 matches (2v2). Alternate hitting same ball (50% Combined CH).',
+                'Greensomes': '6 matches (2v2). Both tee off, pick best drive, alternate shot from there (60% Low / 40% High CH).',
+                'Singles': '12 head-to-head 1v1 matches (100% CH).'
             };
+            const day = currentSession <= 3 ? 1 : 2;
+            const ses = ((currentSession - 1) % 3) + 1;
+            const fmt = getSessionFormatName(currentSession);
             const locked = !!sessionLocks[currentSession];
             card.innerHTML = `
                 <i class="fa-solid fa-circle-info text-emerald-400 mt-0.5 text-sm"></i>
-                <div class="flex-1">${infoMap[currentSession]}</div>
+                <div class="flex-1 space-y-1.5">
+                    <div>
+                        <span class="font-semibold text-white">Day ${day} • Session ${ses} (${fmt}):</span> ${formatRulesDesc[fmt] || ''}
+                    </div>
+                    ${isAdmin ? `
+                        <div class="flex items-center space-x-2 pt-0.5">
+                            <span class="text-[10px] font-bold uppercase text-amber-400">Admin Format:</span>
+                            <select onchange="changeSessionFormat(${currentSession}, this.value)" class="bg-slate-950 border border-amber-500/50 rounded-lg px-2 py-1 text-[11px] font-bold text-white focus:outline-none">
+                                ${AVAILABLE_FORMATS.map(f => `<option value="${f}" ${f === fmt ? 'selected' : ''}>${f}</option>`).join('')}
+                            </select>
+                        </div>
+                    ` : ''}
+                </div>
                 ${isAdmin ? `
                     <button onclick="toggleSessionLock(${currentSession})" class="flex-shrink-0 px-2.5 py-1 rounded-lg border text-[10px] font-bold ${locked ? 'bg-rose-950/80 border-rose-700 text-rose-300' : 'bg-slate-900 border-slate-700 text-amber-300'}">
                         <i class="fa-solid ${locked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${locked ? 'Locked' : 'Unlocked'}
@@ -1267,25 +1465,24 @@
 
         function switchTab(tab) {
             activeTab = tab;
-            const allNavs = ['invitation', 'eventatglance', 'weekatglance', 'venues', 'format', 'rules', 'pastresults', 'handicaps', 'bpcname', 'bpclogo', 'roster', 'leaderboard', 'indleaders', 'skins', 'optskins', 'kodak', 'skills', 'matches', 'picsvids', 'course'];
-            allNavs.forEach(t => {
-                const btn = document.getElementById(`nav-${t}`);
+            const navIds = ['invitation', 'eventatglance', 'weekatglance', 'venues', 'format', 'rules', 'pastresults', 'handicaps', 'bpcname', 'bpclogo', 'roster', 'leaderboard', 'indleaders', 'skins', 'optskins', 'kodak', 'skills', 'matches', 'picsvids', 'course'];
+            navIds.forEach(id => {
+                const btn = document.getElementById(`nav-${id}`);
                 if (!btn) return;
-                if (t === tab) {
-                    btn.classList.remove('text-slate-400');
-                    btn.classList.add(t === 'course' ? 'text-amber-300' : 'text-emerald-400');
-                } else {
-                    btn.classList.remove('text-emerald-400', 'text-amber-300');
-                    btn.classList.add(t === 'course' ? 'text-amber-400' : 'text-slate-400');
-                }
+                const activeColor = id === 'course' ? 'text-amber-300' : 'text-emerald-400';
+                const inactiveColor = id === 'course' ? 'text-amber-400' : 'text-slate-400 hover:text-white';
+                btn.className = `flex-shrink-0 flex flex-col items-center transition py-1 px-3 ${id === tab ? activeColor : inactiveColor}`;
             });
 
-            const sessionCtrl = document.getElementById('sessions-controls-wrapper');
-            if (sessionCtrl) {
-                if (tab === 'matches') sessionCtrl.classList.remove('hidden');
-                else sessionCtrl.classList.add('hidden');
+            const sesWrapper = document.getElementById('sessions-controls-wrapper');
+            if (sesWrapper) {
+                if (tab === 'matches') {
+                    sesWrapper.classList.remove('hidden');
+                    renderSessionBanner();
+                } else {
+                    sesWrapper.classList.add('hidden');
+                }
             }
-
             renderCurrentView();
         }
         window.switchTab = switchTab;
@@ -1309,23 +1506,50 @@
                 case 'optskins': renderOptSkins(); break;
                 case 'kodak': renderKodakChallenge(); break;
                 case 'skills': renderSkillsChallenge(); break;
-                case 'matches': renderSessionBanner(); renderMatches(); break;
+                case 'matches': renderMatches(); break;
                 case 'picsvids': renderPicsVids(); break;
                 case 'course': renderCourseEditor(); break;
                 default: renderInvitation();
             }
         }
 
-        // --- Scorecards (Matches List) ---
+        // --- Scorecards (Matches List with Per-Session Player Tee Box Selector) ---
+        function setMatchPlayerTee(matchId, playerId, teeId) {
+            if (!isAdmin) {
+                showToast('Only Admin can change tee boxes');
+                return;
+            }
+            const match = matches.find(m => m.id === matchId);
+            if (!match) return;
+            if (!match.playerTees) match.playerTees = {};
+            match.playerTees[playerId] = teeId;
+            saveState();
+            if (currentMatchId === matchId) {
+                renderActiveHoleCard();
+            }
+            if (activeTab === 'matches') {
+                renderMatches();
+            }
+            showToast('Tee box & handicap updated');
+        }
+        window.setMatchPlayerTee = setMatchPlayerTee;
+
         function renderMatches() {
             const container = document.getElementById('main-view-container');
             const sessionMatches = matches.filter(m => m.session === currentSession);
             const c = sessionCourses[currentSession];
+            const tees = getSessionTees(currentSession);
+            const fmt = getSessionFormatName(currentSession);
+
+            const teeLegend = tees.map(t => `${t.name} (${t.rating}/${t.slope})`).join(' • ');
 
             let html = `
-                <div class="flex justify-between items-center text-[11px] text-slate-400 px-1">
-                    <span><i class="fa-solid fa-flag text-emerald-400 mr-1"></i>${c.courseName}</span>
-                    <span>CR ${c.rating} / Slope ${c.slope}</span>
+                <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-[11px] text-slate-300 space-y-1">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-white"><i class="fa-solid fa-flag text-emerald-400 mr-1"></i>${c.courseName}</span>
+                        <span class="text-[10px] text-amber-400 font-semibold">Par ${getNineHolePar(currentSession)}</span>
+                    </div>
+                    <div class="text-[10px] text-slate-400 truncate">${teeLegend}</div>
                 </div>
             `;
 
@@ -1334,6 +1558,7 @@
                 const hdcpInfo = calculateMatchHandicaps(m);
                 const bPlayers = m.burnie.map(id => getPlayerById(id));
                 const pPlayers = m.port.map(id => getPlayerById(id));
+                const matchLocked = isMatchLocked(m);
 
                 const bSub = hdcpInfo.isTeam
                     ? `PH ${hdcpInfo.burnieTeam.ph} • MH ${hdcpInfo.burnieTeam.mh}`
@@ -1342,33 +1567,68 @@
                     ? `PH ${hdcpInfo.portTeam.ph} • MH ${hdcpInfo.portTeam.mh}`
                     : pPlayers.map(p => `${p.name.split(' ')[0]} MH ${hdcpInfo.port[p.id].mh}`).join(' / ');
 
+                const renderPlayerTeeRows = (playersList, sideColor) => {
+                    return playersList.map(p => {
+                        const effTee = getPlayerEffectiveTee(currentSession, p.id, m);
+                        const ch = calculateNineHoleCH(p.hcp, currentSession, effTee);
+                        const teeControlHtml = isAdmin
+                            ? `<select onchange="setMatchPlayerTee('${m.id}', '${p.id}', this.value)" class="bg-slate-950 border border-amber-500/40 rounded-lg px-2 py-1 text-[10px] font-semibold text-amber-300 focus:outline-none focus:border-amber-400 flex-shrink-0 max-w-[125px]">
+                                    ${tees.map(t => `<option value="${t.id}" ${t.id === effTee.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+                               </select>`
+                            : `<span class="bg-slate-950/80 border border-slate-800 rounded-lg px-2 py-1 text-[10px] font-semibold text-amber-300/90 flex-shrink-0 max-w-[125px] truncate">${effTee.name}</span>`;
+                        return `
+                            <div onclick="event.stopPropagation()" class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70 first:border-t-0 first:pt-0">
+                                <div class="flex items-center space-x-2 min-w-0">
+                                    ${getAvatarHtml(p, sideColor)}
+                                    <div class="min-w-0">
+                                        <span class="text-xs font-bold text-white block truncate">${p.name}</span>
+                                        <span class="text-[9px] text-slate-400">HI ${Number(p.hcp).toFixed(1)} • 9H CH ${ch}</span>
+                                    </div>
+                                </div>
+                                ${teeControlHtml}
+                            </div>
+                        `;
+                    }).join('');
+                };
+
+                const lockControlHtml = isAdmin
+                    ? `<button onclick="event.stopPropagation(); toggleMatchLock('${m.id}')" class="text-[10px] px-2 py-0.5 rounded font-bold border transition ${m.locked ? 'bg-rose-950/80 border-rose-700 text-rose-300 hover:bg-rose-900/80' : 'bg-slate-900 border-slate-700 text-emerald-300 hover:border-emerald-500/60'}" title="${m.locked ? 'Unlock match for score entry' : 'Lock match to prevent score edits'}">
+                            <i class="fa-solid ${m.locked ? 'fa-lock' : 'fa-lock-open'} mr-1"></i>${m.locked ? 'Locked' : 'Unlocked'}
+                       </button>`
+                    : (matchLocked
+                        ? `<span class="text-[10px] font-bold text-rose-400 bg-rose-950/60 border border-rose-800/60 px-2 py-0.5 rounded"><i class="fa-solid fa-lock mr-1"></i>Locked</span>`
+                        : '');
+
                 html += `
-                    <div onclick="openMatchModal('${m.id}')" class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 hover:border-emerald-500/60 transition shadow-lg cursor-pointer active:scale-[0.99]">
-                        <div class="flex justify-between items-center mb-2.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-900">
-                                Match ${idx + 1} • ${m.format}
-                            </span>
-                            <div class="flex items-center space-x-2">
+                    <div onclick="openMatchModal('${m.id}')" class="bg-slate-800/80 border ${matchLocked ? 'border-rose-900/60' : 'border-slate-700/80'} rounded-2xl p-4 hover:border-emerald-500/60 transition shadow-lg cursor-pointer active:scale-[0.99]">
+                        <div class="flex justify-between items-center gap-1.5 mb-2.5">
+                            <div class="flex items-center space-x-1.5 min-w-0">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-md border border-emerald-900 truncate">
+                                    Match ${idx + 1} • ${fmt}
+                                </span>
+                                ${lockControlHtml}
+                            </div>
+                            <div class="flex items-center space-x-1.5 flex-shrink-0">
                                 ${isAdmin ? `<button onclick="event.stopPropagation(); openPairingModal('${m.id}')" class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">Edit Players</button>` : ''}
                                 <span class="text-xs ${st.color}">${st.text} <i class="fa-solid fa-chevron-right text-[10px] ml-1 text-slate-500"></i></span>
                             </div>
                         </div>
 
                         <div class="space-y-2">
-                            <div class="flex justify-between items-center bg-emerald-950/35 border border-emerald-900/50 rounded-xl px-3 py-2">
-                                <div class="flex items-center space-x-2 min-w-0">
-                                    <div class="flex -space-x-1.5">${bPlayers.map(p => getAvatarHtml(p, 'border-emerald-500')).join('')}</div>
-                                    <span class="text-xs font-bold text-emerald-200 truncate">${bPlayers.map(p => p.name).join(' & ')}</span>
+                            <div class="bg-emerald-950/35 border border-emerald-900/50 rounded-xl px-3 py-2 space-y-1.5">
+                                <div class="flex justify-between items-center text-[10px] text-emerald-300/90 font-bold">
+                                    <span>TEAM BURNIE</span>
+                                    <span>${bSub}</span>
                                 </div>
-                                <span class="text-[10px] text-emerald-300/80 flex-shrink-0 ml-2">${bSub}</span>
+                                ${renderPlayerTeeRows(bPlayers, 'border-emerald-500')}
                             </div>
 
-                            <div class="flex justify-between items-center bg-purple-950/35 border border-purple-900/50 rounded-xl px-3 py-2">
-                                <div class="flex items-center space-x-2 min-w-0">
-                                    <div class="flex -space-x-1.5">${pPlayers.map(p => getAvatarHtml(p, 'border-purple-500')).join('')}</div>
-                                    <span class="text-xs font-bold text-purple-200 truncate">${pPlayers.map(p => p.name).join(' & ')}</span>
+                            <div class="bg-purple-950/35 border border-purple-900/50 rounded-xl px-3 py-2 space-y-1.5">
+                                <div class="flex justify-between items-center text-[10px] text-purple-300/90 font-bold">
+                                    <span>TEAM PORT</span>
+                                    <span>${pSub}</span>
                                 </div>
-                                <span class="text-[10px] text-purple-300/80 flex-shrink-0 ml-2">${pSub}</span>
+                                ${renderPlayerTeeRows(pPlayers, 'border-purple-500')}
                             </div>
                         </div>
                     </div>
@@ -1441,7 +1701,7 @@
                                             <option value="port" ${teamKey === 'port' ? 'selected' : ''}>Team Port</option>
                                         </select>
                                     </div>
-                                    <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
                                         <div>
                                             <label class="text-slate-400 block">Typical Score</label>
                                             <input type="number" step="1" value="${p.typicalScore !== undefined ? p.typicalScore : ''}" placeholder="e.g. 88" oninput="updatePlayerField('${teamKey}', ${idx}, 'typicalScore', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'typicalScore', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white font-semibold">
@@ -1449,6 +1709,10 @@
                                         <div>
                                             <label class="text-slate-400 block">Event HI</label>
                                             <input type="number" step="0.1" value="${Number(p.hcp).toFixed(1)}" oninput="updatePlayerField('${teamKey}', ${idx}, 'hcp', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'hcp', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-emerald-400 font-bold">
+                                        </div>
+                                        <div>
+                                            <label class="text-slate-400 block">Default Tee (Optional)</label>
+                                            <input type="text" value="${p.defaultTee || ''}" placeholder="e.g. Middle / White" oninput="updatePlayerField('${teamKey}', ${idx}, 'defaultTee', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'defaultTee', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300">
                                         </div>
                                         <div>
                                             <label class="text-slate-400 block">Headshot URL</label>
@@ -1465,6 +1729,7 @@
                                     <span class="font-semibold text-white truncate">${p.name}</span>
                                 </div>
                                 <div class="flex items-center space-x-2 flex-shrink-0">
+                                    ${p.defaultTee ? `<span class="text-[10px] text-amber-300/90">${p.defaultTee}</span>` : ''}
                                     ${p.typicalScore !== '' && p.typicalScore !== undefined ? `<span class="text-[10px] text-slate-400">Avg ${p.typicalScore}</span>` : ''}
                                     <span class="bg-slate-800 px-2 py-0.5 rounded-lg text-slate-300">HI: <strong class="${badgeColor}">${Number(p.hcp).toFixed(1)}</strong></span>
                                 </div>
@@ -1499,7 +1764,7 @@
             `;
         }
 
-        // --- Match Results Summary Page ---
+        // --- Match Results Summary Page (Read-Only: Scorecards accessible only from Scorecards tab) ---
         function renderLeaderboard() {
             const container = document.getElementById('main-view-container');
             let html = `<div class="space-y-4">`;
@@ -1514,7 +1779,10 @@
                 html += `
                     <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-2.5">
                         <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                            <span class="text-xs font-extrabold text-white">${sessionCourses[s].courseName}</span>
+                            <div>
+                                <span class="text-xs font-extrabold text-white block">${sessionCourses[s].courseName}</span>
+                                <span class="text-[10px] text-slate-400">${getSessionFormatName(s)}</span>
+                            </div>
                             <span class="text-[11px] font-bold text-slate-300"><span class="text-emerald-400">${bPts.toFixed(1)}</span> - <span class="text-purple-400">${pPts.toFixed(1)}</span></span>
                         </div>
                         <div class="space-y-2">
@@ -1523,7 +1791,7 @@
                                 const bStr = m.burnie.map(id => getPlayerById(id).name.split(' ')[0]).join(' & ');
                                 const pStr = m.port.map(id => getPlayerById(id).name.split(' ')[0]).join(' & ');
                                 return `
-                                    <div onclick="openMatchModal('${m.id}')" class="flex justify-between items-center bg-slate-900/70 border border-slate-700/50 p-2.5 rounded-xl text-xs cursor-pointer hover:border-slate-500">
+                                    <div class="flex justify-between items-center bg-slate-900/70 border border-slate-700/50 p-2.5 rounded-xl text-xs">
                                         <span class="text-slate-200 font-medium truncate pr-2">M${idx + 1}: <strong class="text-emerald-300">${bStr}</strong> vs <strong class="text-purple-300">${pStr}</strong></span>
                                         <span class="${st.color} flex-shrink-0 text-[11px]">${st.text}</span>
                                     </div>
@@ -1632,9 +1900,9 @@
             const pot = entered.length * fee;
 
             const sessionMatches = matches.filter(m => m.session === s);
-            const isTeamFormat = sessionMatches[0] && sessionMatches[0].teamEntryOnly;
+            const isTeamFormat = TEAM_ENTRY_FORMATS.includes(getSessionFormatName(s));
 
-            // Compute hole-by-hole net scores for entered players (using 9H CH)
+            // Compute hole-by-hole net scores for entered players (using 9H CH & player's effective tee)
             const holeWinners = [];
             const skinsWonByPlayer = {};
             entered.forEach(p => { skinsWonByPlayer[p.id] = 0; });
@@ -1648,7 +1916,8 @@
                         const side = m.burnie.includes(p.id) ? 'burnie' : 'port';
                         const gross = m.scores[h][side] && m.scores[h][side][p.id];
                         if (gross === undefined || gross === '') return;
-                        const ch = calculateNineHoleCH(p.hcp, s);
+                        const effTee = getPlayerEffectiveTee(s, p.id, m);
+                        const ch = calculateNineHoleCH(p.hcp, s, effTee);
                         const str = getHoleStrokesForMH(ch, s, h);
                         holeNetEntries.push({ player: p, net: parseInt(gross, 10) - str });
                     });
@@ -1968,11 +2237,14 @@
                 return hdcpInfo[side][playerId].ph;
             }
             const p = getPlayerById(playerId);
-            const ch = calculateNineHoleCH(p.hcp, sessionNum);
-            if (sessionNum === 2) return Math.round(ch * 0.90);
-            if (sessionNum === 4) return Math.round(ch * 0.70);
-            if (sessionNum === 1) return Math.round(ch * 0.35);
-            if (sessionNum === 5) return Math.round(ch * 0.50);
+            const effTee = getPlayerEffectiveTee(sessionNum, playerId, match);
+            const ch = calculateNineHoleCH(p.hcp, sessionNum, effTee);
+            const fmt = getSessionFormatName(sessionNum);
+            if (fmt === 'Better Score') return Math.round(ch * 0.90);
+            if (fmt === 'Shamble') return Math.round(ch * 0.70);
+            if (fmt === 'Scramble') return Math.round(ch * 0.35);
+            if (fmt === 'Greensomes') return Math.round(ch * 0.60);
+            if (fmt === 'Alternate Shot') return Math.round(ch * 0.50);
             return ch;
         }
 
@@ -2215,6 +2487,8 @@
             renderSkillsChallenge();
             showToast(stateBool ? 'All 24 players added to Skills Challenge' : 'Cleared Skills participants');
         }
+        window.setAllSkillsParticipants = setAllSkillsParticipants;
+
         function updateSkillStationScore(playerId, stationId, rawVal, skipRender = false) {
             if (!isAdmin) return;
             if (!skillsChallengeData.scores) skillsChallengeData.scores = {};
@@ -3476,22 +3750,20 @@
                     const data = await res.json();
                     if (data.secure_url) {
                         uploadedMedia.unshift({
-                            id: data.public_id || String(Date.now()),
+                            id: data.public_id || `media_${Date.now()}`,
                             url: data.secure_url,
                             type: resourceType,
-                            caption: file.name.replace(/\.[^/.]+$/, ''),
                             uploadedAt: new Date().toLocaleDateString()
                         });
                     }
                 } catch (err) {
-                    console.error('Upload error:', err);
+                    console.error('Upload failed:', err);
                 }
             }
-
             saveMedia();
             if (statusEl) statusEl.classList.add('hidden');
             renderPicsVids();
-            showToast('Media uploaded to BPC gallery!');
+            showToast('Media uploaded!');
         }
         window.handleMediaUpload = handleMediaUpload;
 
@@ -3506,50 +3778,44 @@
 
         function renderPicsVids() {
             const container = document.getElementById('main-view-container');
-            let galleryHtml = '';
-            if (uploadedMedia.length === 0) {
-                galleryHtml = `
-                    <div class="bg-slate-900/70 border border-dashed border-slate-700 rounded-xl p-6 text-center text-slate-400">
-                        <i class="fa-solid fa-photo-film text-2xl text-slate-500 mb-2"></i>
-                        <p class="font-semibold text-slate-300">No photos or videos uploaded yet</p>
-                        <p class="text-[11px] mt-1">Tap the upload button above to share trip highlights, swings, and group shots.</p>
-                    </div>
-                `;
-            } else {
-                galleryHtml = `<div class="grid grid-cols-2 gap-2.5">` + uploadedMedia.map((item, idx) => `
-                    <div class="bg-slate-900 border border-slate-700/70 rounded-xl overflow-hidden relative group">
-                        ${item.type === 'video'
-                            ? `<video src="${item.url}" controls class="w-full h-36 object-cover bg-black"></video>`
-                            : `<a href="${item.url}" target="_blank" rel="noopener noreferrer"><img src="${item.url}" alt="${item.caption}" class="w-full h-36 object-cover"></a>`
-                        }
-                        <div class="p-2 flex justify-between items-center text-[10px]">
-                            <span class="text-slate-300 truncate pr-1">${item.caption || 'BPC 2027'}</span>
-                            ${isAdmin ? `<button onclick="deleteMediaItem(${idx})" class="text-rose-400 hover:text-rose-300 font-bold"><i class="fa-solid fa-trash"></i></button>` : `<span class="text-slate-500">${item.uploadedAt || ''}</span>`}
-                        </div>
-                    </div>
-                `).join('') + `</div>`;
-            }
-
             container.innerHTML = `
                 <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-3 text-xs">
                     <div class="border-b border-slate-700 pb-2.5 flex justify-between items-center">
                         <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Shared Trip Album</span>
-                            <h2 class="text-base font-extrabold text-white">BPC 2027 Pics & Vids</h2>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">2027 Trip Memories</span>
+                            <h2 class="text-base font-extrabold text-white">BPC Pics & Videos</h2>
                         </div>
-                        <label class="cursor-pointer px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow flex items-center space-x-1.5">
+                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition flex items-center space-x-1.5">
                             <i class="fa-solid fa-cloud-arrow-up"></i>
                             <span>Upload</span>
                             <input type="file" accept="image/*,video/*" multiple onchange="handleMediaUpload(event)" class="hidden">
                         </label>
                     </div>
-                    <p id="media-upload-status" class="hidden text-center text-amber-300 font-semibold py-1">Uploading...</p>
-                    ${galleryHtml}
+                    <p id="media-upload-status" class="hidden text-center text-amber-300 font-semibold py-2 animate-pulse"></p>
+                    ${uploadedMedia.length === 0 ? `
+                        <div class="bg-slate-900/70 border border-dashed border-slate-700 rounded-xl p-6 text-center text-slate-400 space-y-1.5">
+                            <i class="fa-solid fa-camera-retro text-2xl text-slate-500"></i>
+                            <p class="font-semibold text-slate-300">No photos or videos uploaded yet.</p>
+                            <p class="text-[11px]">Tap Upload above to share highlights from Orlando!</p>
+                        </div>
+                    ` : `
+                        <div class="grid grid-cols-2 gap-2.5">
+                            ${uploadedMedia.map((m, idx) => `
+                                <div class="relative bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+                                    ${m.type === 'video'
+                                        ? `<video src="${m.url}" controls class="w-full h-36 object-cover"></video>`
+                                        : `<a href="${m.url}" target="_blank" rel="noopener noreferrer"><img src="${m.url}" alt="BPC 2027" class="w-full h-36 object-cover"></a>`
+                                    }
+                                    ${isAdmin ? `<button onclick="deleteMediaItem(${idx})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600/90 text-white flex items-center justify-center text-[10px]"><i class="fa-solid fa-trash"></i></button>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `}
                 </div>
             `;
         }
 
-        // --- Admin Course Setup Editor (6 Sessions x 9 Holes + Rating & Slope) ---
+        // --- Admin Course Setup Editor (6 Sessions x 9 Holes + Format + Multi-Tee Rating & Slope) ---
         function setActiveCourseSession(s) {
             activeCourseSession = s;
             renderCourseEditor();
@@ -3571,6 +3837,58 @@
         }
         window.updateCourseMeta = updateCourseMeta;
 
+        function addSessionTeeBox(sessionNum) {
+            if (!isAdmin) return;
+            const tees = getSessionTees(sessionNum);
+            const nextNum = tees.length + 1;
+            tees.push({
+                id: `tee_${Date.now()}_${nextNum}`,
+                name: `Tee ${nextNum}`,
+                rating: Number(sessionCourses[sessionNum].rating) || 36.0,
+                slope: Number(sessionCourses[sessionNum].slope) || 113
+            });
+            sessionCourses[sessionNum].tees = tees;
+            saveState();
+            renderCourseEditor();
+            showToast('Tee box added');
+        }
+        window.addSessionTeeBox = addSessionTeeBox;
+
+        function removeSessionTeeBox(sessionNum, teeIdx) {
+            if (!isAdmin) return;
+            const tees = getSessionTees(sessionNum);
+            if (tees.length <= 1) {
+                showToast('At least 1 tee box is required');
+                return;
+            }
+            tees.splice(teeIdx, 1);
+            sessionCourses[sessionNum].tees = tees;
+            saveState();
+            renderCourseEditor();
+            showToast('Tee box removed');
+        }
+        window.removeSessionTeeBox = removeSessionTeeBox;
+
+        function updateSessionTeeBox(sessionNum, teeIdx, field, val) {
+            if (!isAdmin) return;
+            const tees = getSessionTees(sessionNum);
+            if (!tees[teeIdx]) return;
+            if (field === 'name') {
+                tees[teeIdx].name = val.trim() || `Tee ${teeIdx + 1}`;
+            } else if (field === 'rating') {
+                tees[teeIdx].rating = parseFloat(val) || 36.0;
+            } else if (field === 'slope') {
+                tees[teeIdx].slope = parseInt(val, 10) || 113;
+            }
+            // Keep legacy primary rating/slope synced with first tee
+            sessionCourses[sessionNum].rating = tees[0].rating;
+            sessionCourses[sessionNum].slope = tees[0].slope;
+            saveState();
+            renderCourseEditor();
+            showToast('Tee box updated');
+        }
+        window.updateSessionTeeBox = updateSessionTeeBox;
+
         function updateCourseHole(sessionNum, holeIdx, field, val) {
             if (!isAdmin) return;
             const numVal = parseInt(val, 10);
@@ -3589,17 +3907,39 @@
         function renderCourseEditor() {
             const container = document.getElementById('main-view-container');
             if (!isAdmin) {
-                container.innerHTML = `<div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 text-center text-xs text-slate-300">Unlock Admin Mode to edit 9-hole courses, Course Rating, and Slope.</div>`;
+                container.innerHTML = `<div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 text-center text-xs text-slate-300">Unlock Admin Mode to edit 9-hole courses, formats, and Tee Box Ratings & Slopes.</div>`;
                 return;
             }
 
             const c = sessionCourses[activeCourseSession];
             const par9 = getNineHolePar(activeCourseSession);
+            const tees = getSessionTees(activeCourseSession);
+            const currentFmt = getSessionFormatName(activeCourseSession);
 
             const sessionTabs = [1, 2, 3, 4, 5, 6].map(s => `
                 <button onclick="setActiveCourseSession(${s})" class="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition ${s === activeCourseSession ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700'}">
                     ${sessionCourses[s].label}
                 </button>
+            `).join('');
+
+            const teeBoxesHtml = tees.map((t, idx) => `
+                <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-950 border border-slate-800 rounded-lg p-2">
+                    <div class="col-span-5">
+                        <label class="text-[9px] text-slate-400 uppercase block">Tee Name</label>
+                        <input type="text" value="${t.name}" onchange="updateSessionTeeBox(${activeCourseSession}, ${idx}, 'name', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs font-bold text-white">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="text-[9px] text-slate-400 uppercase block text-center">9H Rating</label>
+                        <input type="number" step="0.1" value="${t.rating}" onchange="updateSessionTeeBox(${activeCourseSession}, ${idx}, 'rating', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded py-1 text-center text-xs font-bold text-emerald-300">
+                    </div>
+                    <div class="col-span-3">
+                        <label class="text-[9px] text-slate-400 uppercase block text-center">9H Slope</label>
+                        <input type="number" step="1" value="${t.slope}" onchange="updateSessionTeeBox(${activeCourseSession}, ${idx}, 'slope', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded py-1 text-center text-xs font-bold text-amber-300">
+                    </div>
+                    <div class="col-span-1 flex justify-end pt-3">
+                        ${tees.length > 1 ? `<button onclick="removeSessionTeeBox(${activeCourseSession}, ${idx})" class="text-rose-400 hover:text-rose-300 p-1" title="Remove Tee"><i class="fa-solid fa-trash text-xs"></i></button>` : ''}
+                    </div>
+                </div>
             `).join('');
 
             const holesRows = c.holes.map((h, idx) => `
@@ -3622,31 +3962,38 @@
 
             container.innerHTML = `
                 <div class="bg-slate-800/80 border border-amber-500/40 rounded-2xl p-4 shadow-lg space-y-3 text-xs">
-                    <div class="border-b border-slate-700 pb-2.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Admin Course Configuration</span>
-                        <h2 class="text-base font-extrabold text-white">9-Hole Course Setup</h2>
+                    <div class="border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Admin Course & Format Configuration</span>
+                            <h2 class="text-base font-extrabold text-white">9-Hole Course Setup</h2>
+                        </div>
+                        <span class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-400">9H Par: ${par9}</span>
                     </div>
 
                     <div class="flex space-x-1.5 overflow-x-auto no-scrollbar pb-1">${sessionTabs}</div>
 
                     <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-2.5">
-                        <div>
-                            <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Session Course / Nine Name</label>
-                            <input type="text" value="${c.courseName}" onchange="updateCourseMeta(${activeCourseSession}, 'courseName', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-semibold">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Session Course / Nine Name</label>
+                                <input type="text" value="${c.courseName}" onchange="updateCourseMeta(${activeCourseSession}, 'courseName', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold uppercase text-amber-400 block mb-1">Session Match Format</label>
+                                <select onchange="changeSessionFormat(${activeCourseSession}, this.value)" class="w-full bg-slate-950 border border-amber-500/50 rounded-lg px-3 py-2 text-xs font-bold text-white focus:outline-none">
+                                    ${AVAILABLE_FORMATS.map(f => `<option value="${f}" ${f === currentFmt ? 'selected' : ''}>${f}</option>`).join('')}
+                                </select>
+                            </div>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 text-center">
-                            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
-                                <span class="text-[9px] uppercase text-slate-400 block">9-Hole Par</span>
-                                <span class="text-sm font-black text-emerald-400">${par9}</span>
+
+                        <div class="pt-1 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-[10px] font-bold uppercase text-emerald-400">Tee Boxes (9-Hole Rating & Slope)</span>
+                                <button onclick="addSessionTeeBox(${activeCourseSession})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px]">
+                                    <i class="fa-solid fa-plus mr-1"></i>Add Tee Box
+                                </button>
                             </div>
-                            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
-                                <label class="text-[9px] uppercase text-slate-400 block">9H Rating (CR)</label>
-                                <input type="number" step="0.1" value="${c.rating}" onchange="updateCourseMeta(${activeCourseSession}, 'rating', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded mt-0.5 py-0.5 text-center text-xs font-bold text-white">
-                            </div>
-                            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2">
-                                <label class="text-[9px] uppercase text-slate-400 block">9H Slope</label>
-                                <input type="number" step="1" value="${c.slope}" onchange="updateCourseMeta(${activeCourseSession}, 'slope', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded mt-0.5 py-0.5 text-center text-xs font-bold text-amber-300">
-                            </div>
+                            <div class="space-y-1.5">${teeBoxesHtml}</div>
                         </div>
                     </div>
 
@@ -3656,6 +4003,45 @@
         }
 
         // --- Hole-by-Hole Scorecard Modal ---
+        function updateModalLockUI(match) {
+            const editBtn = document.getElementById('modal-edit-pairings-btn');
+            if (editBtn) {
+                if (isAdmin) editBtn.classList.remove('hidden');
+                else editBtn.classList.add('hidden');
+            }
+
+            const lockBtn = document.getElementById('modal-lock-match-btn');
+            if (lockBtn) {
+                if (isAdmin) {
+                    lockBtn.classList.remove('hidden');
+                    if (match.locked) {
+                        lockBtn.className = 'text-[10px] bg-rose-950/80 text-rose-300 border border-rose-700 px-2.5 py-1.5 rounded-lg font-bold hover:bg-rose-900/80 transition';
+                        lockBtn.innerHTML = '<i class="fa-solid fa-lock mr-1"></i>Locked';
+                    } else {
+                        lockBtn.className = 'text-[10px] bg-slate-800 text-emerald-300 border border-slate-700 px-2.5 py-1.5 rounded-lg font-bold hover:border-emerald-500/60 transition';
+                        lockBtn.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i>Unlocked';
+                    }
+                } else {
+                    lockBtn.classList.add('hidden');
+                }
+            }
+
+            const lockedBanner = document.getElementById('modal-locked-banner');
+            const lockedBannerText = document.getElementById('modal-locked-banner-text');
+            if (lockedBanner) {
+                if (isMatchLocked(match)) {
+                    lockedBanner.classList.remove('hidden');
+                    if (lockedBannerText) {
+                        lockedBannerText.innerText = sessionLocks[match.session]
+                            ? 'This session is locked by Admin — View Only'
+                            : 'This match is locked by Admin — View Only';
+                    }
+                } else {
+                    lockedBanner.classList.add('hidden');
+                }
+            }
+        }
+
         function openMatchModal(matchId) {
             currentMatchId = matchId;
             activeHoleIdx = 0;
@@ -3667,17 +4053,7 @@
             modal.classList.remove('opacity-0', 'pointer-events-none');
             panel.classList.remove('translate-y-full');
 
-            const editBtn = document.getElementById('modal-edit-pairings-btn');
-            if (editBtn) {
-                if (isAdmin) editBtn.classList.remove('hidden');
-                else editBtn.classList.add('hidden');
-            }
-
-            const lockedBanner = document.getElementById('modal-locked-banner');
-            if (lockedBanner) {
-                if (sessionLocks[match.session]) lockedBanner.classList.remove('hidden');
-                else lockedBanner.classList.add('hidden');
-            }
+            updateModalLockUI(match);
 
             renderHoleStrip();
             renderActiveHoleCard();
@@ -3729,9 +4105,11 @@
             const c = sessionCourses[match.session];
             const holeObj = c.holes[activeHoleIdx];
             const hdcpInfo = calculateMatchHandicaps(match);
-            const isLocked = !!sessionLocks[match.session];
+            const isLocked = isMatchLocked(match);
+            const fmt = getSessionFormatName(match.session);
+            const tees = getSessionTees(match.session);
 
-            document.getElementById('modal-match-subtitle').innerText = `Session ${match.session} • ${match.format}`;
+            document.getElementById('modal-match-subtitle').innerText = `Session ${match.session} • ${fmt}`;
             const bNames = match.burnie.map(id => getPlayerById(id).name.split(' ')[0]).join(' & ');
             const pNames = match.port.map(id => getPlayerById(id).name.split(' ')[0]).join(' & ');
             document.getElementById('modal-match-title').innerText = `${bNames} vs ${pNames}`;
@@ -3743,7 +4121,7 @@
             document.getElementById('active-hole-num').innerText = holeObj.num;
             document.getElementById('active-hole-par').innerText = holeObj.par;
             document.getElementById('active-hole-hcp').innerText = holeObj.hcp;
-            document.getElementById('modal-format-badge').innerText = match.format;
+            document.getElementById('modal-format-badge').innerText = fmt;
 
             if (!match.scores[activeHoleIdx]) {
                 match.scores[activeHoleIdx] = { burnie: {}, port: {} };
@@ -3751,7 +4129,7 @@
             const hScore = match.scores[activeHoleIdx];
             const listEl = document.getElementById('hole-players-scoring-list');
 
-            if (match.teamEntryOnly) {
+            if (hdcpInfo.isTeam) {
                 const bStrokes = getHoleStrokesForMH(hdcpInfo.burnieTeam.mh, match.session, activeHoleIdx);
                 const pStrokes = getHoleStrokesForMH(hdcpInfo.portTeam.mh, match.session, activeHoleIdx);
                 const bVal = hScore.burnieTeam !== undefined ? hScore.burnieTeam : '';
@@ -3759,29 +4137,51 @@
                 const bNetDisp = bVal !== '' ? `Net ${parseInt(bVal, 10) - bStrokes}` : '';
                 const pNetDisp = pVal !== '' ? `Net ${parseInt(pVal, 10) - pStrokes}` : '';
 
+                const renderTeamTeeSelectors = (playerIds) => playerIds.map(pid => {
+                    const pl = getPlayerById(pid);
+                    const effTee = getPlayerEffectiveTee(match.session, pid, match);
+                    const teeCtrl = isAdmin
+                        ? `<select onchange="setMatchPlayerTee('${match.id}', '${pid}', this.value)" class="bg-slate-950 border border-amber-500/40 rounded px-1.5 py-0.5 text-[10px] text-amber-300 font-semibold">
+                                ${tees.map(t => `<option value="${t.id}" ${t.id === effTee.id ? 'selected' : ''}>${t.name}</option>`).join('')}
+                           </select>`
+                        : `<span class="text-[10px] font-semibold text-amber-300/90">${effTee.name}</span>`;
+                    return `
+                        <div class="flex items-center justify-between text-[10px] text-slate-300 mt-1">
+                            <span class="truncate pr-2">${pl.name.split(' ')[0]} (9H CH ${calculateNineHoleCH(pl.hcp, match.session, effTee)})</span>
+                            ${teeCtrl}
+                        </div>
+                    `;
+                }).join('');
+
                 listEl.innerHTML = `
-                    <div class="bg-slate-900/90 border border-emerald-900/50 rounded-xl p-3 flex justify-between items-center">
-                        <div>
-                            <span class="text-xs font-bold text-emerald-300 block">${bNames}</span>
-                            <span class="text-[10px] text-slate-400">PH ${hdcpInfo.burnieTeam.ph} • MH ${hdcpInfo.burnieTeam.mh} (${bStrokes > 0 ? `+${bStrokes} str` : '0 str'}) ${bNetDisp ? `• <strong class="text-emerald-400">${bNetDisp}</strong>` : ''}</span>
+                    <div class="bg-slate-900/90 border border-emerald-900/50 rounded-xl p-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="text-xs font-bold text-emerald-300 block">${bNames}</span>
+                                <span class="text-[10px] text-slate-400">PH ${hdcpInfo.burnieTeam.ph} • MH ${hdcpInfo.burnieTeam.mh} (${bStrokes > 0 ? `+${bStrokes} str` : '0 str'}) ${bNetDisp ? `• <strong class="text-emerald-400">${bNetDisp}</strong>` : ''}</span>
+                            </div>
+                            <div class="flex items-center space-x-1.5">
+                                <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(-1, 'burnieTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">-</button>
+                                <input type="number" ${isLocked ? 'disabled' : ''} value="${bVal}" placeholder="--" onchange="setTeamHoleScore(this.value, 'burnieTeam')" class="w-12 h-8 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-xs text-white">
+                                <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(1, 'burnieTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">+</button>
+                            </div>
                         </div>
-                        <div class="flex items-center space-x-1.5">
-                            <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(-1, 'burnieTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">-</button>
-                            <input type="number" ${isLocked ? 'disabled' : ''} value="${bVal}" placeholder="--" onchange="setTeamHoleScore(this.value, 'burnieTeam')" class="w-12 h-8 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-xs text-white">
-                            <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(1, 'burnieTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">+</button>
-                        </div>
+                        <div class="pt-1 border-t border-slate-800/80">${renderTeamTeeSelectors(match.burnie)}</div>
                     </div>
 
-                    <div class="bg-slate-900/90 border border-purple-900/50 rounded-xl p-3 flex justify-between items-center">
-                        <div>
-                            <span class="text-xs font-bold text-purple-300 block">${pNames}</span>
-                            <span class="text-[10px] text-slate-400">PH ${hdcpInfo.portTeam.ph} • MH ${hdcpInfo.portTeam.mh} (${pStrokes > 0 ? `+${pStrokes} str` : '0 str'}) ${pNetDisp ? `• <strong class="text-purple-400">${pNetDisp}</strong>` : ''}</span>
+                    <div class="bg-slate-900/90 border border-purple-900/50 rounded-xl p-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="text-xs font-bold text-purple-300 block">${pNames}</span>
+                                <span class="text-[10px] text-slate-400">PH ${hdcpInfo.portTeam.ph} • MH ${hdcpInfo.portTeam.mh} (${pStrokes > 0 ? `+${pStrokes} str` : '0 str'}) ${pNetDisp ? `• <strong class="text-purple-400">${pNetDisp}</strong>` : ''}</span>
+                            </div>
+                            <div class="flex items-center space-x-1.5">
+                                <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(-1, 'portTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">-</button>
+                                <input type="number" ${isLocked ? 'disabled' : ''} value="${pVal}" placeholder="--" onchange="setTeamHoleScore(this.value, 'portTeam')" class="w-12 h-8 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-xs text-white">
+                                <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(1, 'portTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">+</button>
+                            </div>
                         </div>
-                        <div class="flex items-center space-x-1.5">
-                            <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(-1, 'portTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">-</button>
-                            <input type="number" ${isLocked ? 'disabled' : ''} value="${pVal}" placeholder="--" onchange="setTeamHoleScore(this.value, 'portTeam')" class="w-12 h-8 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-xs text-white">
-                            <button ${isLocked ? 'disabled' : ''} onclick="adjustTeamHoleScore(1, 'portTeam')" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">+</button>
-                        </div>
+                        <div class="pt-1 border-t border-slate-800/80">${renderTeamTeeSelectors(match.port)}</div>
                     </div>
                 `;
                 return;
@@ -3792,19 +4192,31 @@
                     match[side].map(pid => {
                         const player = getPlayerById(pid);
                         const pHdcp = hdcpInfo[side][pid];
+                        const effTee = pHdcp.tee || getPlayerEffectiveTee(match.session, pid, match);
                         const strokes = getHoleStrokesForMH(pHdcp.mh, match.session, activeHoleIdx);
                         const val = (hScore[side] && hScore[side][pid] !== undefined) ? hScore[side][pid] : '';
                         const netDisp = val !== '' ? `Net ${parseInt(val, 10) - strokes}` : '';
                         return `
-                            <div class="bg-slate-900/90 border ${borderClass} rounded-xl p-2.5 flex justify-between items-center">
-                                <div class="min-w-0 pr-2">
-                                    <span class="text-xs font-bold text-white block truncate">${player.name}</span>
-                                    <span class="text-[10px] text-slate-400">CH ${pHdcp.ch} • PH ${pHdcp.ph} • MH ${pHdcp.mh} (${strokes > 0 ? `+${strokes} str` : '0 str'}) ${netDisp ? `• <strong class="${colorClass}">${netDisp}</strong>` : ''}</span>
+                            <div class="bg-slate-900/90 border ${borderClass} rounded-xl p-2.5 space-y-1.5">
+                                <div class="flex justify-between items-center">
+                                    <div class="min-w-0 pr-2">
+                                        <span class="text-xs font-bold text-white block truncate">${player.name}</span>
+                                        <span class="text-[10px] text-slate-400">CH ${pHdcp.ch} • PH ${pHdcp.ph} • MH ${pHdcp.mh} (${strokes > 0 ? `+${strokes} str` : '0 str'}) ${netDisp ? `• <strong class="${colorClass}">${netDisp}</strong>` : ''}</span>
+                                    </div>
+                                    <div class="flex items-center space-x-1.5 flex-shrink-0">
+                                        <button ${isLocked ? 'disabled' : ''} onclick="adjustIndHoleScore('${side}', '${pid}', -1)" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">-</button>
+                                        <input type="number" ${isLocked ? 'disabled' : ''} value="${val}" placeholder="--" onchange="setIndHoleScore('${side}', '${pid}', this.value)" class="w-12 h-8 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-xs text-white">
+                                        <button ${isLocked ? 'disabled' : ''} onclick="adjustIndHoleScore('${side}', '${pid}', 1)" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">+</button>
+                                    </div>
                                 </div>
-                                <div class="flex items-center space-x-1.5 flex-shrink-0">
-                                    <button ${isLocked ? 'disabled' : ''} onclick="adjustIndHoleScore('${side}', '${pid}', -1)" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">-</button>
-                                    <input type="number" ${isLocked ? 'disabled' : ''} value="${val}" placeholder="--" onchange="setIndHoleScore('${side}', '${pid}', this.value)" class="w-12 h-8 bg-slate-950 border border-slate-700 rounded-lg text-center font-bold text-xs text-white">
-                                    <button ${isLocked ? 'disabled' : ''} onclick="adjustIndHoleScore('${side}', '${pid}', 1)" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-200 font-bold disabled:opacity-40">+</button>
+                                <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-800/70">
+                                    <span>Session Tee Box:</span>
+                                    ${isAdmin
+                                        ? `<select onchange="setMatchPlayerTee('${match.id}', '${pid}', this.value)" class="bg-slate-950 border border-amber-500/40 rounded px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                                                ${tees.map(t => `<option value="${t.id}" ${t.id === effTee.id ? 'selected' : ''}>${t.name} (${t.rating}/${t.slope})</option>`).join('')}
+                                           </select>`
+                                        : `<span class="text-[10px] font-semibold text-amber-300/90">${effTee.name} (${effTee.rating}/${effTee.slope})</span>`
+                                    }
                                 </div>
                             </div>
                         `;
@@ -3818,7 +4230,7 @@
 
         function setTeamHoleScore(val, field) {
             const match = matches.find(m => m.id === currentMatchId);
-            if (!match || sessionLocks[match.session]) return;
+            if (!match || isMatchLocked(match)) return;
             if (!match.scores[activeHoleIdx]) match.scores[activeHoleIdx] = {};
             match.scores[activeHoleIdx][field] = val === '' ? '' : parseInt(val, 10);
             saveState();
@@ -3828,7 +4240,7 @@
 
         function adjustTeamHoleScore(delta, field) {
             const match = matches.find(m => m.id === currentMatchId);
-            if (!match || sessionLocks[match.session]) return;
+            if (!match || isMatchLocked(match)) return;
             if (!match.scores[activeHoleIdx]) match.scores[activeHoleIdx] = {};
             const par = sessionCourses[match.session].holes[activeHoleIdx].par;
             let cur = match.scores[activeHoleIdx][field];
@@ -3841,7 +4253,7 @@
 
         function setIndHoleScore(side, pid, val) {
             const match = matches.find(m => m.id === currentMatchId);
-            if (!match || sessionLocks[match.session]) return;
+            if (!match || isMatchLocked(match)) return;
             if (!match.scores[activeHoleIdx]) match.scores[activeHoleIdx] = { burnie: {}, port: {} };
             if (!match.scores[activeHoleIdx][side]) match.scores[activeHoleIdx][side] = {};
             match.scores[activeHoleIdx][side][pid] = val === '' ? '' : parseInt(val, 10);
@@ -3852,7 +4264,7 @@
 
         function adjustIndHoleScore(side, pid, delta) {
             const match = matches.find(m => m.id === currentMatchId);
-            if (!match || sessionLocks[match.session]) return;
+            if (!match || isMatchLocked(match)) return;
             if (!match.scores[activeHoleIdx]) match.scores[activeHoleIdx] = { burnie: {}, port: {} };
             if (!match.scores[activeHoleIdx][side]) match.scores[activeHoleIdx][side] = {};
             const par = sessionCourses[match.session].holes[activeHoleIdx].par;
