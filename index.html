@@ -3361,6 +3361,104 @@
             `;
         }
 
+        function renderPastResults() {
+            document.getElementById('main-view-container').innerHTML = `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-lg space-y-4 text-xs text-slate-300 leading-relaxed">
+                    <div class="border-b border-slate-700 pb-3">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Cup History & All-Time Ledger</span>
+                        <h2 class="text-lg font-extrabold text-white mt-0.5">Past Burnie-Port Cup Results</h2>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-xl p-3">
+                            <span class="text-[10px] font-bold text-emerald-400 uppercase block">Team Burnie</span>
+                            <span class="text-2xl font-black text-white">1</span>
+                            <span class="text-[10px] text-slate-400 block">Cup Win (2025)</span>
+                        </div>
+                        <div class="bg-purple-950/50 border border-purple-800/60 rounded-xl p-3">
+                            <span class="text-[10px] font-bold text-purple-400 uppercase block">Team Port</span>
+                            <span class="text-2xl font-black text-white">2</span>
+                            <span class="text-[10px] text-slate-400 block">Cup Wins (2020, 2023)</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3.5">
+                        <!-- 2020 -->
+                        <div class="bg-slate-900/80 border border-purple-900/50 p-3.5 rounded-xl space-y-2.5">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-bold text-white text-sm">2020 • Scottsdale, AZ</h3>
+                                    <p class="text-[11px] text-slate-400">Inaugural Cup • TPC Scottsdale (Champions Course)</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-purple-950 border border-purple-700 text-purple-300 font-bold text-[10px] flex-shrink-0">Team Port Won</span>
+                            </div>
+                            <div class="w-full bg-black/70 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center p-1.5">
+                                <img src="./2020BPCField.png" data-try-idx="0" alt="2020 Burnie-Port Cup Field"
+                                     class="w-full max-w-[450px] h-auto rounded-lg object-contain"
+                                     onerror="handlePastLogoFallback(this, '2020BPCField', 'fallback-2020BPCField')">
+                                <div id="fallback-2020BPCField" class="hidden text-center py-4 text-slate-500">
+                                    <i class="fa-solid fa-users text-xl mb-1 opacity-60"></i>
+                                    <span class="text-[11px] font-bold text-slate-300 block">2020 Field Photo</span>
+                                    <span class="text-[9px] text-slate-400">Upload <code class="text-amber-300">2020BPCField.png</code> to GitHub</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2023 -->
+                        <div class="bg-slate-900/80 border border-purple-900/50 p-3.5 rounded-xl space-y-2.5">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-bold text-white text-sm">2023 • North Myrtle Beach, SC</h3>
+                                    <p class="text-[11px] text-slate-400">Edition II • Coastal Carolinas Championship</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-purple-950 border border-purple-700 text-purple-300 font-bold text-[10px] flex-shrink-0">Team Port Won</span>
+                            </div>
+                            <div class="w-full bg-black/70 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center p-1.5">
+                                <img src="./2023BPCField.png" data-try-idx="0" alt="2023 Burnie-Port Cup Field"
+                                     class="w-full max-w-[450px] h-auto rounded-lg object-contain"
+                                     onerror="handlePastLogoFallback(this, '2023BPCField', 'fallback-2023BPCField')">
+                                <div id="fallback-2023BPCField" class="hidden text-center py-4 text-slate-500">
+                                    <i class="fa-solid fa-users text-xl mb-1 opacity-60"></i>
+                                    <span class="text-[11px] font-bold text-slate-300 block">2023 Field Photo</span>
+                                    <span class="text-[9px] text-slate-400">Upload <code class="text-amber-300">2023BPCField.png</code> to GitHub</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2025 -->
+                        <div class="bg-slate-900/80 border border-emerald-900/50 p-3.5 rounded-xl space-y-2.5">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="font-bold text-white text-sm">2025 • Southeast TN Valley</h3>
+                                    <p class="text-[11px] text-slate-400">Edition III • Chattanooga &amp; Tennessee Valley</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-950 border border-emerald-700 text-emerald-300 font-bold text-[10px] flex-shrink-0">Team Burnie Won</span>
+                            </div>
+                            <div class="w-full bg-black/70 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center p-1.5">
+                                <img src="./2025BPCField.png" data-try-idx="0" alt="2025 Burnie-Port Cup Field"
+                                     class="w-full max-w-[450px] h-auto rounded-lg object-contain"
+                                     onerror="handlePastLogoFallback(this, '2025BPCField', 'fallback-2025BPCField')">
+                                <div id="fallback-2025BPCField" class="hidden text-center py-4 text-slate-500">
+                                    <i class="fa-solid fa-users text-xl mb-1 opacity-60"></i>
+                                    <span class="text-[11px] font-bold text-slate-300 block">2025 Field Photo</span>
+                                    <span class="text-[9px] text-slate-400">Upload <code class="text-amber-300">2025BPCField.png</code> to GitHub</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2027 -->
+                        <div class="bg-gradient-to-r from-emerald-950/40 via-slate-900 to-purple-950/40 border border-amber-500/40 p-3.5 rounded-xl space-y-1">
+                            <div class="flex justify-between items-center">
+                                <h3 class="font-bold text-amber-300 text-sm">2027 • Orlando, FL</h3>
+                                <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-[10px]">Up Next • 42 Pts</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300">Edition IV ("War at Walt's World") • Shingle Creek, Royal St. Cloud &amp; Providence</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderRules() {
             document.getElementById('main-view-container').innerHTML = `
                 <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-lg space-y-5 text-xs text-slate-300 leading-relaxed">
