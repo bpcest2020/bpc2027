@@ -399,6 +399,14 @@
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-[11px] font-semibold text-slate-400 uppercase mb-1">Update Pics/Vids Gallery PIN</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="new-gallery-pin-input" maxlength="12" placeholder="Gallery PIN (Default: 2027)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400">
+                        <button onclick="updateGalleryPin()" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700">Save</button>
+                    </div>
+                </div>
+
                 <div class="pt-2 border-t border-slate-800 flex flex-col space-y-2">
                     <button onclick="closeAdminModal(); switchTab('course');" class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold text-xs transition">
                         <i class="fa-solid fa-flag-checkered mr-1.5"></i> Open 9-Hole Course Setup
@@ -777,6 +785,8 @@
 
         let isAdmin = false;
         let adminPin = '5998';
+        let galleryPin = '2027';
+        let isGalleryUnlocked = false;
         let activeHoleIdx = 0;
         let editingPairingMatchId = null;
         let sessionLocks = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false };
@@ -884,6 +894,7 @@
                     }
                     if (parsed.matches && parsed.matches.length >= 36) matches = parsed.matches;
                     if (parsed.adminPin) adminPin = parsed.adminPin;
+                    if (parsed.galleryPin) galleryPin = parsed.galleryPin;
                     if (parsed.sessionLocks) sessionLocks = Object.assign({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: false }, parsed.sessionLocks);
                     if (parsed.skinsConfig) {
                         skinsConfig.entryFees = Object.assign({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 }, parsed.skinsConfig.entryFees || {});
@@ -937,6 +948,7 @@
             }
             if (parsed.matches && parsed.matches.length >= 36) matches = parsed.matches;
             if (parsed.adminPin) adminPin = parsed.adminPin;
+            if (parsed.galleryPin) galleryPin = parsed.galleryPin;
             if (parsed.sessionLocks) sessionLocks = Object.assign({ 1: false, 2: false, 3: false, 4: false, 5: false, 6: false }, parsed.sessionLocks);
             if (parsed.skinsConfig) {
                 skinsConfig.entryFees = Object.assign({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 }, parsed.skinsConfig.entryFees || {});
@@ -1034,6 +1046,27 @@
             if (fb) fb.classList.remove('hidden');
         }
         window.handleLogoFallback = handleLogoFallback;
+
+        function handlePastLogoFallback(imgEl, baseName, fallbackId) {
+            const candidates = [
+                `./${baseName}.png`,
+                `${baseName}.png`,
+                `./${baseName}.PNG`,
+                `./${baseName}.jpg`,
+                `./${baseName}.jpeg`,
+                `./${baseName}.webp`
+            ];
+            const nextIdx = (parseInt(imgEl.dataset.tryIdx || '0', 10)) + 1;
+            if (nextIdx < candidates.length) {
+                imgEl.dataset.tryIdx = String(nextIdx);
+                imgEl.src = candidates[nextIdx];
+                return;
+            }
+            imgEl.style.display = 'none';
+            const fb = document.getElementById(fallbackId);
+            if (fb) fb.classList.remove('hidden');
+        }
+        window.handlePastLogoFallback = handlePastLogoFallback;
 
         function updateCustomLogoUrl(val) {
             if (!isAdmin) return;
@@ -3624,6 +3657,41 @@
 
         function renderBpcLogo() {
             const logoSrc = getActiveLogoSrc();
+            const pastLogos = [
+                {
+                    year: '2006',
+                    title: 'Knickers Invitational',
+                    subtitle: 'The Original Concept',
+                    baseName: 'logo2006',
+                    borderClass: 'border-amber-500/40',
+                    badgeClass: 'text-amber-400'
+                },
+                {
+                    year: '2020',
+                    title: 'Scottsdale, AZ',
+                    subtitle: 'Inaugural Cup Revival',
+                    baseName: 'logo2020',
+                    borderClass: 'border-emerald-500/40',
+                    badgeClass: 'text-emerald-400'
+                },
+                {
+                    year: '2023',
+                    title: 'North Myrtle Beach, SC',
+                    subtitle: 'Edition II • Coastal Carolinas',
+                    baseName: 'logo2023',
+                    borderClass: 'border-purple-500/40',
+                    badgeClass: 'text-purple-400'
+                },
+                {
+                    year: '2025',
+                    title: 'Southeast TN Valley',
+                    subtitle: 'Edition III • Chattanooga',
+                    baseName: 'logo2025',
+                    borderClass: 'border-sky-500/40',
+                    badgeClass: 'text-sky-400'
+                }
+            ];
+
             document.getElementById('main-view-container').innerHTML = `
                 <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-lg space-y-4 text-xs text-slate-300 leading-relaxed">
                     <div class="border-b border-slate-700 pb-3">
@@ -3631,7 +3699,8 @@
                         <h2 class="text-lg font-extrabold text-white mt-0.5">Evolution of the BPC Logo</h2>
                     </div>
 
-                    <div class="bg-black border border-slate-800 rounded-2xl p-4 flex items-center justify-center">
+                    <div class="bg-black border border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center space-y-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">2027 • Orlando, FL ("War at Walt's World")</span>
                         <img src="${logoSrc}" data-try-idx="0" alt="2027 Burnie-Port Cup Crest" class="max-h-56 w-auto rounded-xl object-contain"
                              onerror="handleLogoFallback(this, 'bpc-logo-tab-fallback')">
                         <div id="bpc-logo-tab-fallback" class="hidden text-center py-4">
@@ -3642,51 +3711,59 @@
 
                     ${isAdmin ? `
                         <div class="bg-slate-900/90 border border-amber-500/40 rounded-xl p-3 space-y-1.5">
-                            <label class="text-[10px] font-bold uppercase text-amber-400 block">Admin: Custom Logo Image URL or Filename (Default: ./logo.png)</label>
+                            <label class="text-[10px] font-bold uppercase text-amber-400 block">Admin: Custom 2027 Logo URL or Filename (Default: ./logo.png)</label>
                             <input type="text" value="${customLogoUrl}" onchange="updateCustomLogoUrl(this.value)" placeholder="./logo.png or https://..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
                         </div>
                     ` : ''}
 
                     <p>Every Burnie-Port Cup crest tells the story of that year's host city while keeping the core traditions intact: the <strong class="text-emerald-400">Green Driver</strong> for Team Burnie, the <strong class="text-purple-400">Purple Putter</strong> for Team Port, and the championship trophy front and center.</p>
                     <p>For <strong>2027 in Orlando, FL ("War at Walt's World")</strong>, the backdrop features the iconic geodesic sphere, paired with classic storybook typography and vibrant theme-park colors.</p>
-                </div>
-            `;
-        }
 
-        function renderPastResults() {
-            document.getElementById('main-view-container').innerHTML = `
-                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-lg space-y-4 text-xs text-slate-300 leading-relaxed">
-                    <div class="border-b border-slate-700 pb-3">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Hall of Champions</span>
-                        <h2 class="text-lg font-extrabold text-white mt-0.5">Past Burnie-Port Cup Results</h2>
-                    </div>
-
-                    <div class="space-y-3">
-                        <div class="bg-slate-900/80 border border-emerald-900/50 p-3.5 rounded-xl">
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="font-bold text-white text-sm">2020 • Scottsdale, AZ</span>
-                                <span class="text-[10px] font-bold bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded">Inaugural Cup</span>
-                            </div>
-                            <p class="text-slate-400 text-[11px]">Host Course: TPC Scottsdale (Champions Course)</p>
-                            <p class="mt-1.5 text-slate-200">The revival weekend that kicked off the modern Burnie-Port Cup era during Waste Management Open weekend.</p>
+                    <!-- Past Event Logos Archive (2006, 2020, 2023, 2025) -->
+                    <div class="pt-2 border-t border-slate-700 space-y-3">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Crest Archive</span>
+                            <h3 class="text-sm font-extrabold text-white">Past Event Logos</h3>
                         </div>
 
-                        <div class="bg-slate-900/80 border border-purple-900/50 p-3.5 rounded-xl">
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="font-bold text-white text-sm">2023 • North Myrtle Beach, SC</span>
-                                <span class="text-[10px] font-bold bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded">Edition II</span>
+                        <!-- 2006 Original Wide Banner Card (601x101) -->
+                        <div class="bg-slate-950 border border-amber-500/40 rounded-2xl p-3.5 flex flex-col items-center text-center space-y-2 shadow">
+                            <div class="w-full flex justify-between items-center border-b border-slate-800/80 pb-1.5">
+                                <span class="text-[11px] font-black text-amber-400">2006 • The Original Concept</span>
+                                <span class="text-[10px] font-semibold text-slate-400">Knickers Invitational</span>
                             </div>
-                            <p class="text-slate-400 text-[11px]">Coastal Carolinas Showdown</p>
-                            <p class="mt-1.5 text-slate-200">Expanded team rosters and multi-format Ryder Cup sessions along the Grand Strand.</p>
+                            <div class="w-full bg-black/80 rounded-xl border border-slate-800/70 flex items-center justify-center px-3 py-3 overflow-hidden">
+                                <img src="./logo2006.png" data-try-idx="0" alt="2006 Burnie-Port Knickers Invitational Logo"
+                                     class="w-full max-h-24 h-auto object-contain rounded-lg"
+                                     onerror="handlePastLogoFallback(this, 'logo2006', 'fallback-logo2006')">
+                                <div id="fallback-logo2006" class="hidden flex flex-col items-center justify-center text-slate-500 py-2">
+                                    <span class="text-[11px] font-bold text-slate-300">2006 Knickers Invitational Banner</span>
+                                    <span class="text-[9px] text-slate-400 mt-0.5">Upload <code class="text-amber-300">logo2006.png</code> to GitHub</span>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="bg-slate-900/80 border border-amber-900/50 p-3.5 rounded-xl">
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="font-bold text-white text-sm">2025 • Southeast TN Valley</span>
-                                <span class="text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800 px-2 py-0.5 rounded">Edition III</span>
-                            </div>
-                            <p class="text-slate-400 text-[11px]">Chattanooga / Tennessee Valley</p>
-                            <p class="mt-1.5 text-slate-200">Mountain views, dramatic singles finishes, and bragging rights carried straight into Orlando 2027.</p>
+                        <!-- Square Event Crests Grid (2020, 2023, 2025) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            ${pastLogos.filter(item => item.year !== '2006').map(item => `
+                                <div class="bg-slate-950 border ${item.borderClass} rounded-2xl p-3 flex flex-col items-center text-center space-y-2 shadow">
+                                    <div class="w-full flex justify-between items-center border-b border-slate-800/80 pb-1.5">
+                                        <span class="text-[11px] font-black ${item.badgeClass}">${item.year}</span>
+                                        <span class="text-[9px] font-semibold text-slate-400 truncate pl-1">${item.subtitle}</span>
+                                    </div>
+                                    <div class="w-full aspect-square max-h-44 bg-black/80 rounded-xl border border-slate-800/70 flex items-center justify-center p-2 overflow-hidden">
+                                        <img src="./${item.baseName}.png" data-try-idx="0" alt="${item.year} Burnie-Port Cup Logo"
+                                             class="max-h-full max-w-full w-auto h-auto object-contain rounded-lg"
+                                             onerror="handlePastLogoFallback(this, '${item.baseName}', 'fallback-${item.baseName}')">
+                                        <div id="fallback-${item.baseName}" class="hidden flex flex-col items-center justify-center text-slate-500 px-2">
+                                            <i class="fa-solid fa-shield-halved text-2xl mb-1.5 opacity-60"></i>
+                                            <span class="text-[11px] font-bold text-slate-300">${item.year} Logo</span>
+                                            <span class="text-[9px] text-slate-400 mt-0.5">Upload <code class="text-amber-300">${item.baseName}.png</code></span>
+                                        </div>
+                                    </div>
+                                    <p class="text-[11px] font-bold text-white leading-tight">${item.title}</p>
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
                 </div>
@@ -3776,8 +3853,64 @@
         }
         window.deleteMediaItem = deleteMediaItem;
 
+        function unlockPicsVidsGallery() {
+            const inputEl = document.getElementById('gallery-pin-input');
+            const errEl = document.getElementById('gallery-pin-error');
+            const entered = (inputEl ? inputEl.value : '').trim();
+            if (entered === String(galleryPin)) {
+                isGalleryUnlocked = true;
+                try { sessionStorage.setItem('bpc_2027_gallery_unlocked', '1'); } catch (e) {}
+                renderPicsVids();
+                showToast('Pics & Videos unlocked!');
+            } else if (errEl) {
+                errEl.classList.remove('hidden');
+            }
+        }
+        window.unlockPicsVidsGallery = unlockPicsVidsGallery;
+
+        function lockPicsVidsGallery() {
+            isGalleryUnlocked = false;
+            try { sessionStorage.removeItem('bpc_2027_gallery_unlocked'); } catch (e) {}
+            renderPicsVids();
+            showToast('Pics & Videos locked');
+        }
+        window.lockPicsVidsGallery = lockPicsVidsGallery;
+
         function renderPicsVids() {
             const container = document.getElementById('main-view-container');
+            if (!isGalleryUnlocked) {
+                try {
+                    if (sessionStorage.getItem('bpc_2027_gallery_unlocked') === '1') {
+                        isGalleryUnlocked = true;
+                    }
+                } catch (e) {}
+            }
+
+            if (!isGalleryUnlocked && !isAdmin) {
+                container.innerHTML = `
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-lg text-center space-y-4">
+                        <div class="w-12 h-12 rounded-full bg-amber-950/80 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto">
+                            <i class="fa-solid fa-lock text-lg"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Players Only Gallery</span>
+                            <h2 class="text-base font-extrabold text-white mt-0.5">BPC Pics & Videos Protected</h2>
+                            <p class="text-xs text-slate-400 mt-1">Enter the 4-digit trip gallery PIN to view and upload photos & videos.</p>
+                        </div>
+                        <div class="max-w-[220px] mx-auto space-y-2.5">
+                            <input type="password" id="gallery-pin-input" inputmode="numeric" maxlength="12" placeholder="••••"
+                                   onkeydown="if(event.key==='Enter') unlockPicsVidsGallery()"
+                                   class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-center text-lg font-bold tracking-widest text-white focus:outline-none focus:border-emerald-400">
+                            <p id="gallery-pin-error" class="hidden text-xs text-rose-400 font-medium">Incorrect Gallery PIN. Try again.</p>
+                            <button onclick="unlockPicsVidsGallery()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider shadow transition">
+                                Unlock Gallery
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
             container.innerHTML = `
                 <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-3 text-xs">
                     <div class="border-b border-slate-700 pb-2.5 flex justify-between items-center">
@@ -3785,11 +3918,14 @@
                             <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">2027 Trip Memories</span>
                             <h2 class="text-base font-extrabold text-white">BPC Pics & Videos</h2>
                         </div>
-                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition flex items-center space-x-1.5">
-                            <i class="fa-solid fa-cloud-arrow-up"></i>
-                            <span>Upload</span>
-                            <input type="file" accept="image/*,video/*" multiple onchange="handleMediaUpload(event)" class="hidden">
-                        </label>
+                        <div class="flex items-center space-x-2">
+                            ${!isAdmin ? `<button onclick="lockPicsVidsGallery()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-[11px]" title="Lock Gallery"><i class="fa-solid fa-lock"></i></button>` : ''}
+                            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition flex items-center space-x-1.5">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Upload</span>
+                                <input type="file" accept="image/*,video/*" multiple onchange="handleMediaUpload(event)" class="hidden">
+                            </label>
+                        </div>
                     </div>
                     <p id="media-upload-status" class="hidden text-center text-amber-300 font-semibold py-2 animate-pulse"></p>
                     ${uploadedMedia.length === 0 ? `
@@ -4337,12 +4473,24 @@
         }
         window.updateAdminPin = updateAdminPin;
 
-        // --- Admin Edit Match Pairings Modal Functions ---
+        function updateGalleryPin() {
+            const newPin = document.getElementById('new-gallery-pin-input').value.trim();
+            if (newPin.length >= 4) {
+                galleryPin = newPin;
+                saveState();
+                document.getElementById('new-gallery-pin-input').value = '';
+                showToast('Pics/Vids Gallery PIN updated');
+            } else {
+                showToast('Gallery PIN must be at least 4 characters');
+            }
+        }
+        window.updateGalleryPin = updateGalleryPin;
+
         function openPairingModal(matchId) {
             if (!isAdmin) return;
+            editingPairingMatchId = matchId;
             const match = matches.find(m => m.id === matchId);
             if (!match) return;
-            editingPairingMatchId = matchId;
 
             const body = document.getElementById('pairing-modal-body');
             const makeOptions = (list, selectedId) => list.map(p =>
@@ -4395,6 +4543,7 @@
                 sessionCourses,
                 matches,
                 adminPin,
+                galleryPin,
                 sessionLocks,
                 skinsConfig,
                 optionalSkinsRounds,
@@ -4518,6 +4667,7 @@
                     if (parsed.sessionCourses) sessionCourses = parsed.sessionCourses;
                     if (parsed.matches) matches = parsed.matches;
                     if (parsed.adminPin) adminPin = parsed.adminPin;
+                    if (parsed.galleryPin) galleryPin = parsed.galleryPin;
                     if (parsed.sessionLocks) sessionLocks = parsed.sessionLocks;
                     if (parsed.skinsConfig) skinsConfig = parsed.skinsConfig;
                     if (parsed.optionalSkinsRounds) optionalSkinsRounds = parsed.optionalSkinsRounds;
