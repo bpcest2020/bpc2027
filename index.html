@@ -1362,11 +1362,12 @@
             if (bBar) bBar.style.width = `${bPct}%`;
             if (pBar) pBar.style.width = `${100 - bPct}%`;
 
+            const targetToWin = Math.floor(matches.length / 2) + 0.5;
             const statusEl = document.getElementById('cup-status-text');
             if (statusEl) {
-                if (burniePts >= 21.5) statusEl.innerHTML = '<span class="text-emerald-400">Team Burnie Wins Cup!</span>';
-                else if (portPts >= 21.5) statusEl.innerHTML = '<span class="text-purple-400">Team Port Wins Cup!</span>';
-                else statusEl.innerText = 'Target: 21.5 pts to Win';
+                if (burniePts >= targetToWin) statusEl.innerHTML = '<span class="text-emerald-400">Team Burnie Wins Cup!</span>';
+                else if (portPts >= targetToWin) statusEl.innerHTML = '<span class="text-purple-400">Team Port Wins Cup!</span>';
+                else statusEl.innerText = `Target: ${targetToWin.toFixed(1)} pts to Win`;
             }
         }
         window.updateOverallStandings = updateOverallStandings;
@@ -1426,12 +1427,14 @@
             const isSingles = newFormat === 'Singles';
             const wasSingles = prevFormat === 'Singles';
 
-            // Rebuild match structures for this session if switching between Singles (12x 1v1) and 2-man (6x 2v2)
+            // Rebuild match structures for this session if switching between Singles (1v1) and 2-man (2v2)
             if (isSingles !== wasSingles) {
                 const otherMatches = matches.filter(m => m.session !== sessionNum);
                 const newSessionMatches = [];
+                const teamSize = Math.max(2, Math.min(rosters.burnie.length, rosters.port.length) || 12);
+                const pairCount = Math.floor(teamSize / 2);
                 if (isSingles) {
-                    for (let i = 0; i < 12; i++) {
+                    for (let i = 0; i < teamSize; i++) {
                         newSessionMatches.push({
                             id: `s${sessionNum}_m${i + 1}`,
                             session: sessionNum,
@@ -1445,7 +1448,7 @@
                         });
                     }
                 } else {
-                    for (let i = 0; i < 6; i++) {
+                    for (let i = 0; i < pairCount; i++) {
                         newSessionMatches.push({
                             id: `s${sessionNum}_m${i + 1}`,
                             session: sessionNum,
@@ -1477,14 +1480,15 @@
         function renderSessionBanner() {
             const card = document.getElementById('session-description-card');
             if (!card) return;
+            const sessionMatchesCount = matches.filter(m => m.session === currentSession).length;
             const formatRulesDesc = {
-                'Scramble': '6 matches (2v2). Team plays from best shot on each stroke (35% Low / 15% High CH).',
-                'Better Score': '6 matches (2v2). Best Net ball of partners counts (90% CH).',
-                'Combined Score': '6 matches (2v2). Combined Net score of both partners counts (100% CH).',
-                'Shamble': '6 matches (2v2). Best drive, then play own ball Net (70% CH).',
-                'Alternate Shot': '6 matches (2v2). Alternate hitting same ball (50% Combined CH).',
-                'Greensomes': '6 matches (2v2). Both tee off, pick best drive, alternate shot from there (60% Low / 40% High CH).',
-                'Singles': '12 head-to-head 1v1 matches (100% CH).'
+                'Scramble': `${sessionMatchesCount} matches (2v2). Team plays from best shot on each stroke (35% Low / 15% High CH).`,
+                'Better Score': `${sessionMatchesCount} matches (2v2). Best Net ball of partners counts (90% CH).`,
+                'Combined Score': `${sessionMatchesCount} matches (2v2). Combined Net score of both partners counts (100% CH).`,
+                'Shamble': `${sessionMatchesCount} matches (2v2). Best drive, then play own ball Net (70% CH).`,
+                'Alternate Shot': `${sessionMatchesCount} matches (2v2). Alternate hitting same ball (50% Combined CH).`,
+                'Greensomes': `${sessionMatchesCount} matches (2v2). Both tee off, pick best drive, alternate shot from there (60% Low / 40% High CH).`,
+                'Singles': `${sessionMatchesCount} head-to-head 1v1 matches (100% CH).`
             };
             const day = currentSession <= 3 ? 1 : 2;
             const ses = ((currentSession - 1) % 3) + 1;
@@ -1731,71 +1735,164 @@
         }
         window.assignPlayerTeam = assignPlayerTeam;
 
+        function getTotalFieldSize() {
+            return (rosters.burnie?.length || 0) + (rosters.port?.length || 0) + (rosters.unassigned?.length || 0);
+        }
+
+        function addFourPlayers() {
+            if (!isAdmin) return;
+            if (!Array.isArray(rosters.unassigned)) rosters.unassigned = [];
+            const currentTotal = getTotalFieldSize();
+            for (let i = 1; i <= 4; i++) {
+                const num = currentTotal + i;
+                rosters.unassigned.push({
+                    id: `u${Date.now()}_${num}`,
+                    name: `Player ${num}`,
+                    hcp: 15,
+                    typicalScore: '',
+                    photo: '',
+                    defaultTee: ''
+                });
+            }
+            const nextTotal = getTotalFieldSize();
+            skillsChallengeData.placementPoints = Array.from({ length: nextTotal }, (_, idx) => nextTotal - idx);
+            saveState();
+            renderRosters();
+            showToast(`Added 4 players (Field size: ${nextTotal})`);
+        }
+        window.addFourPlayers = addFourPlayers;
+
+        function removeFourPlayers() {
+            if (!isAdmin) return;
+            const currentTotal = getTotalFieldSize();
+            if (currentTotal <= 24) {
+                showToast('Field size is already at the 24-player minimum');
+                return;
+            }
+            if ((rosters.unassigned?.length || 0) < 4) {
+                showToast('Move at least 4 extra players to Draft Pool before removing');
+                return;
+            }
+            rosters.unassigned.splice(-4, 4);
+            const nextTotal = getTotalFieldSize();
+            skillsChallengeData.placementPoints = Array.from({ length: nextTotal }, (_, idx) => nextTotal - idx);
+            saveState();
+            renderRosters();
+            showToast(`Removed 4 players (Field size: ${nextTotal})`);
+        }
+        window.removeFourPlayers = removeFourPlayers;
+
+        function rebuildMatchesToFitRoster() {
+            if (!isAdmin) return;
+            const teamSize = Math.min(rosters.burnie.length, rosters.port.length);
+            if (teamSize < 2 || teamSize % 2 !== 0) {
+                showToast('Teams must be equal and in even numbers (e.g. 12v12, 14v14, 16v16)');
+                return;
+            }
+            const pairCount = teamSize / 2;
+            const nextMatches = [];
+            for (let s = 1; s <= 6; s++) {
+                const fmt = getSessionFormatName(s);
+                const isTeam = TEAM_ENTRY_FORMATS.includes(fmt);
+                const isSingles = fmt === 'Singles';
+                const targetCount = isSingles ? teamSize : pairCount;
+                const existingSessionMatches = matches.filter(m => m.session === s);
+
+                for (let i = 0; i < targetCount; i++) {
+                    if (existingSessionMatches[i]) {
+                        nextMatches.push(existingSessionMatches[i]);
+                    } else if (isSingles) {
+                        nextMatches.push({
+                            id: `s${s}_m${i + 1}`,
+                            session: s,
+                            format: fmt,
+                            teamEntryOnly: false,
+                            burnie: [rosters.burnie[i].id],
+                            port: [rosters.port[i].id],
+                            playerTees: {},
+                            locked: false,
+                            scores: {}
+                        });
+                    } else {
+                        nextMatches.push({
+                            id: `s${s}_m${i + 1}`,
+                            session: s,
+                            format: fmt,
+                            teamEntryOnly: isTeam,
+                            burnie: [rosters.burnie[i * 2].id, rosters.burnie[i * 2 + 1].id],
+                            port: [rosters.port[i * 2].id, rosters.port[i * 2 + 1].id],
+                            playerTees: {},
+                            locked: false,
+                            scores: {}
+                        });
+                    }
+                }
+            }
+            matches = nextMatches;
+            saveState();
+            renderRosters();
+            const targetToWin = Math.floor(matches.length / 2) + 0.5;
+            showToast(`Matches synced: ${matches.length} pts total (${targetToWin.toFixed(1)} to win)`);
+        }
+        window.rebuildMatchesToFitRoster = rebuildMatchesToFitRoster;
+
         function renderRosters() {
             const container = document.getElementById('main-view-container');
-            const renderGroup = (teamKey, title, badgeColor, borderClass) => {
+            const totalField = getTotalFieldSize();
+            const renderGroup = (teamKey, title, colorClass, borderClass) => {
                 const list = rosters[teamKey] || [];
-                const rows = list.length === 0
-                    ? `<p class="text-[11px] text-slate-400 italic py-2">No players in this group.</p>`
-                    : list.map((p, idx) => {
-                        const ringClass = teamKey === 'burnie' ? 'border-emerald-500' : (teamKey === 'port' ? 'border-purple-500' : 'border-amber-500');
-                        if (isAdmin) {
-                            return `
-                                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-2.5 space-y-2">
-                                    <div class="flex items-center space-x-2">
-                                        ${getAvatarHtml(p, ringClass)}
-                                        <input type="text" value="${p.name}" oninput="updatePlayerField('${teamKey}', ${idx}, 'name', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'name', this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white">
-                                        <select onchange="assignPlayerTeam('${teamKey}', ${idx}, this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-amber-300">
-                                            <option value="unassigned" ${teamKey === 'unassigned' ? 'selected' : ''}>Unassigned</option>
-                                            <option value="burnie" ${teamKey === 'burnie' ? 'selected' : ''}>Team Burnie</option>
-                                            <option value="port" ${teamKey === 'port' ? 'selected' : ''}>Team Port</option>
-                                        </select>
-                                    </div>
-                                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                                        <div>
-                                            <label class="text-slate-400 block">Typical Score</label>
-                                            <input type="number" step="1" value="${p.typicalScore !== undefined ? p.typicalScore : ''}" placeholder="e.g. 88" oninput="updatePlayerField('${teamKey}', ${idx}, 'typicalScore', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'typicalScore', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white font-semibold">
-                                        </div>
-                                        <div>
-                                            <label class="text-slate-400 block">Event HI</label>
-                                            <input type="number" step="0.1" value="${Number(p.hcp).toFixed(1)}" oninput="updatePlayerField('${teamKey}', ${idx}, 'hcp', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'hcp', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-emerald-400 font-bold">
-                                        </div>
-                                        <div>
-                                            <label class="text-slate-400 block">Default Tee (Optional)</label>
-                                            <input type="text" value="${p.defaultTee || ''}" placeholder="e.g. Middle / White" oninput="updatePlayerField('${teamKey}', ${idx}, 'defaultTee', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'defaultTee', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-amber-300">
-                                        </div>
-                                        <div>
-                                            <label class="text-slate-400 block">Photo URL (Optional)</label>
-                                            <input type="text" value="${p.photo || ''}" placeholder="https://..." oninput="updatePlayerField('${teamKey}', ${idx}, 'photo', this.value, true)" onchange="updatePlayerField('${teamKey}', ${idx}, 'photo', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200">
-                                        </div>
-                                    </div>
+                const rows = list.map((p, idx) => {
+                    const isCapt = p.name.includes('(C)');
+                    return `
+                        <div class="bg-slate-900/80 border ${borderClass} rounded-xl p-3 space-y-2 text-xs">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center space-x-2 min-w-0 flex-1">
+                                    ${getAvatarHtml(p, teamKey === 'burnie' ? 'border-emerald-500' : (teamKey === 'port' ? 'border-purple-500' : 'border-amber-500'))}
+                                    ${isAdmin
+                                        ? `<input type="text" value="${p.name}" onchange="updatePlayerField('${teamKey}', ${idx}, 'name', this.value)" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white font-bold text-xs min-w-0">`
+                                        : `<span class="font-bold text-white truncate">${p.name}</span>`
+                                    }
                                 </div>
-                            `;
-                        }
-                        return `
-                            <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700/60 px-3 py-2 rounded-xl text-xs">
-                                <div class="flex items-center space-x-2.5 min-w-0">
-                                    ${getAvatarHtml(p, ringClass)}
-                                    <div class="min-w-0">
-                                        <span class="font-bold text-white block truncate">${p.name}</span>
-                                        ${p.defaultTee ? `<span class="text-[10px] text-amber-300/80 block truncate">Default Tee: ${p.defaultTee}</span>` : ''}
-                                    </div>
+                                ${isAdmin ? `
+                                    <select onchange="assignPlayerTeam('${teamKey}', ${idx}, this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[10px] font-bold text-amber-300 flex-shrink-0">
+                                        <option value="burnie" ${teamKey === 'burnie' ? 'selected' : ''}>Burnie</option>
+                                        <option value="port" ${teamKey === 'port' ? 'selected' : ''}>Port</option>
+                                        <option value="unassigned" ${teamKey === 'unassigned' ? 'selected' : ''}>Pool</option>
+                                    </select>
+                                ` : (isCapt ? `<span class="text-[9px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.5 rounded">Capt</span>` : '')}
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-[10px] text-slate-400">
+                                <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1">
+                                    <span>Handicap Index:</span>
+                                    ${isAdmin
+                                        ? `<input type="number" step="0.1" value="${Number(p.hcp).toFixed(1)}" onchange="updatePlayerField('${teamKey}', ${idx}, 'hcp', this.value)" class="w-14 bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-center font-bold text-emerald-300">`
+                                        : `<strong class="text-emerald-300">${Number(p.hcp).toFixed(1)}</strong>`
+                                    }
                                 </div>
-                                <div class="text-right flex-shrink-0 pl-2">
-                                    <span class="font-extrabold text-emerald-400 block">HI ${Number(p.hcp).toFixed(1)}</span>
-                                    ${p.typicalScore ? `<span class="text-[9px] text-slate-400 block">Typ. ${p.typicalScore}</span>` : ''}
+                                <div class="flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-lg px-2 py-1">
+                                    <span>Typ. Score:</span>
+                                    ${isAdmin
+                                        ? `<input type="number" placeholder="—" value="${p.typicalScore !== '' ? p.typicalScore : ''}" onchange="updatePlayerField('${teamKey}', ${idx}, 'typicalScore', this.value)" class="w-14 bg-slate-900 border border-slate-700 rounded px-1 py-0.5 text-center font-bold text-amber-300">`
+                                        : `<strong class="text-amber-300">${p.typicalScore !== '' ? p.typicalScore : '—'}</strong>`
+                                    }
                                 </div>
                             </div>
-                        `;
-                    }).join('');
+                            ${isAdmin ? `
+                                <input type="text" value="${p.photo || ''}" placeholder="Photo URL (optional)" onchange="updatePlayerField('${teamKey}', ${idx}, 'photo', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-[10px] text-slate-300">
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
 
                 return `
-                    <div class="bg-slate-800/80 border ${borderClass} rounded-2xl p-4 shadow-lg space-y-2.5">
+                    <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-2.5">
                         <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                            <h3 class="font-extrabold text-sm ${badgeColor}">${title}</h3>
-                            <span class="text-[10px] font-bold bg-slate-900 border border-slate-700 px-2 py-0.5 rounded-lg text-slate-300">${list.length} Players</span>
+                            <h3 class="text-sm font-extrabold ${colorClass}">${title}</h3>
+                            <span class="text-[10px] bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-lg text-slate-300 font-bold">${list.length} Players</span>
                         </div>
-                        <div class="space-y-2">${rows}</div>
+                        <div class="space-y-2">
+                            ${rows || '<p class="text-[11px] text-slate-500 text-center py-2">No players in this group.</p>'}
+                        </div>
                     </div>
                 `;
             };
@@ -1803,10 +1900,27 @@
             container.innerHTML = `
                 <div class="space-y-4">
                     ${isAdmin ? `
-                        <div class="flex justify-end">
-                            <button onclick="confirmResetRosters()" class="px-3 py-1.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-amber-800/60 text-amber-300 text-xs font-bold transition">
-                                <i class="fa-solid fa-rotate-left mr-1"></i> Reset Roster to Defaults
-                            </button>
+                        <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 space-y-2">
+                            <div class="flex justify-between items-center text-[11px]">
+                                <span class="font-bold text-amber-400 uppercase"><i class="fa-solid fa-users-gear mr-1"></i>Field Size: ${totalField} Players</span>
+                                <span class="text-slate-400">Matches: <strong class="text-white">${matches.length}</strong></span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="addFourPlayers()" class="py-1.5 px-2.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-800/60 text-emerald-300 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-plus mr-1"></i>Add 4 Players
+                                </button>
+                                <button onclick="removeFourPlayers()" class="py-1.5 px-2.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-rose-300 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-minus mr-1"></i>Remove 4
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="rebuildMatchesToFitRoster()" class="py-1.5 px-2.5 rounded-xl bg-sky-950/70 hover:bg-sky-900/70 border border-sky-800/60 text-sky-300 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-arrows-rotate mr-1"></i>Sync Matches
+                                </button>
+                                <button onclick="confirmResetRosters()" class="py-1.5 px-2.5 rounded-xl bg-amber-950/60 hover:bg-amber-900/70 border border-amber-800/60 text-amber-300 text-[11px] font-bold transition">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i>Reset Roster
+                                </button>
+                            </div>
                         </div>
                     ` : ''}
                     ${renderGroup('burnie', 'Team Burnie', 'text-emerald-400', 'border-emerald-900/50')}
@@ -1816,101 +1930,103 @@
             `;
         }
 
-        // --- Match Results / Leaderboard Page ---
+        // --- Individual Leaders Page (Weighted Cup MVP + W-L-D Record) ---
         function renderLeaderboard() {
             const container = document.getElementById('main-view-container');
             let totalBurnie = 0;
             let totalPort = 0;
-            let totalCompleted = 0;
 
             const sessionCardsHtml = [1, 2, 3, 4, 5, 6].map(s => {
                 const sMatches = matches.filter(m => m.session === s);
                 const day = s <= 3 ? 1 : 2;
-                const ses = ((s - 1) % 3) + 1;
+                const sesNum = ((s - 1) % 3) + 1;
                 const fmt = getSessionFormatName(s);
                 const c = sessionCourses[s];
 
                 let sBurnie = 0;
                 let sPort = 0;
-                let sCompleted = 0;
 
-                const matchRowsHtml = sMatches.map((m, idx) => {
+                const matchRows = sMatches.map((m, idx) => {
                     const st = calculateMatchStatus(m);
                     sBurnie += st.burniePoints;
                     sPort += st.portPoints;
-                    if (st.completed) sCompleted++;
 
                     const bNames = m.burnie.map(id => getPlayerById(id).name.split(' ')[0]).join(' & ');
                     const pNames = m.port.map(id => getPlayerById(id).name.split(' ')[0]).join(' & ');
 
                     return `
-                        <div onclick="openMatchModal('${m.id}')" class="flex items-center justify-between gap-2 bg-slate-950/70 hover:bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 cursor-pointer transition">
+                        <div onclick="switchSession(${s}); switchTab('matches'); openMatchModal('${m.id}');"
+                             class="flex items-center justify-between gap-2 bg-slate-950/70 hover:bg-slate-900 border border-slate-800/80 rounded-xl px-2.5 py-2 cursor-pointer transition text-[11px]">
                             <div class="min-w-0 flex-1">
-                                <span class="text-[10px] font-bold text-slate-400 block">Match ${idx + 1}</span>
-                                <div class="text-xs truncate">
-                                    <span class="font-bold text-emerald-300">${bNames}</span>
-                                    <span class="text-slate-500 mx-1">vs</span>
-                                    <span class="font-bold text-purple-300">${pNames}</span>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="text-[9px] font-bold text-slate-500 uppercase">M${idx + 1}</span>
+                                    <span class="font-bold text-emerald-300 truncate">${bNames}</span>
+                                    <span class="text-slate-500 text-[9px]">vs</span>
+                                    <span class="font-bold text-purple-300 truncate">${pNames}</span>
                                 </div>
                             </div>
-                            <span class="text-[11px] flex-shrink-0 ${st.color}">${st.text}</span>
+                            <div class="text-right flex-shrink-0">
+                                <span class="text-[10px] ${st.color}">${st.text}</span>
+                            </div>
                         </div>
                     `;
                 }).join('');
 
                 totalBurnie += sBurnie;
                 totalPort += sPort;
-                totalCompleted += sCompleted;
 
                 return `
-                    <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-2.5">
-                        <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                    <div class="bg-slate-900/80 border border-slate-700/70 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                             <div class="min-w-0 pr-2">
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Day ${day} • Session ${ses} (${fmt})</span>
-                                <h3 class="text-sm font-extrabold text-white truncate">${c.courseName}</h3>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Day ${day} • Session ${sesNum} (${fmt})</span>
+                                <span class="text-xs font-extrabold text-white truncate block">${c.courseName}</span>
                             </div>
-                            <div class="flex items-center space-x-2 flex-shrink-0 text-xs font-black">
-                                <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300">${sBurnie.toFixed(1)}</span>
+                            <div class="flex items-center space-x-1.5 flex-shrink-0 text-[11px] font-black">
+                                <span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-800/60 text-emerald-300">${sBurnie.toFixed(1)}</span>
                                 <span class="text-slate-500">-</span>
-                                <span class="px-2 py-0.5 rounded bg-purple-950 border border-purple-800 text-purple-300">${sPort.toFixed(1)}</span>
+                                <span class="px-2 py-0.5 rounded bg-purple-950 border border-purple-800/60 text-purple-300">${sPort.toFixed(1)}</span>
                             </div>
                         </div>
                         <div class="space-y-1.5">
-                            ${matchRowsHtml}
+                            ${matchRows || '<p class="text-[11px] text-slate-500 text-center py-2">No matches scheduled.</p>'}
                         </div>
                     </div>
                 `;
             }).join('');
 
+            const targetToWin = Math.floor(matches.length / 2) + 0.5;
             container.innerHTML = `
-                <div class="space-y-4">
-                    <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg">
-                        <div class="flex justify-between items-center mb-2">
-                            <div>
-                                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Tournament Match Results</span>
-                                <h2 class="text-base font-extrabold text-white">Session-by-Session Standings</h2>
-                            </div>
-                            <span class="text-[10px] font-bold bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
-                                ${totalCompleted}/${matches.length} Final
-                            </span>
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-3">
+                    <div class="border-b border-slate-700 pb-2.5 flex justify-between items-center">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Live Championship Ledger</span>
+                            <h2 class="text-base font-extrabold text-white">Match Results by Session</h2>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 text-center pt-1">
-                            <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-xl py-2">
-                                <span class="text-[10px] font-bold text-emerald-400 uppercase block">Team Burnie</span>
-                                <span class="text-xl font-black text-white">${totalBurnie.toFixed(1)} pts</span>
-                            </div>
-                            <div class="bg-purple-950/50 border border-purple-800/60 rounded-xl py-2">
-                                <span class="text-[10px] font-bold text-purple-400 uppercase block">Team Port</span>
-                                <span class="text-xl font-black text-white">${totalPort.toFixed(1)} pts</span>
-                            </div>
+                        <span class="text-[10px] bg-slate-900 border border-slate-700 px-2 py-1 rounded-lg text-slate-300">
+                            Target: <strong class="text-amber-300">${targetToWin.toFixed(1)}</strong>
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-center text-xs">
+                        <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-xl py-2 px-3">
+                            <span class="text-[10px] font-bold text-emerald-400 uppercase block">Team Burnie</span>
+                            <span class="text-lg font-black text-white">${totalBurnie.toFixed(1)}</span>
+                        </div>
+                        <div class="bg-purple-950/50 border border-purple-800/60 rounded-xl py-2 px-3">
+                            <span class="text-[10px] font-bold text-purple-400 uppercase block">Team Port</span>
+                            <span class="text-lg font-black text-white">${totalPort.toFixed(1)}</span>
                         </div>
                     </div>
-                    ${sessionCardsHtml}
+
+                    <div class="space-y-3">
+                        ${sessionCardsHtml}
+                    </div>
                 </div>
             `;
         }
+        window.renderLeaderboard = renderLeaderboard;
 
-        // --- Individual Leaders Page (Weighted Cup MVP + W-L-D Record) ---
         function getIndFormatWeight(formatName) {
             const val = indFormatWeights && indFormatWeights[formatName];
             if (val !== undefined && !isNaN(parseFloat(val))) {
@@ -2709,13 +2825,14 @@
         function setAllSkillsParticipants(stateBool) {
             if (!isAdmin) return;
             const nextMap = {};
+            const totalField = getTotalFieldSize();
             if (stateBool) {
                 [...rosters.burnie, ...rosters.port, ...(rosters.unassigned || [])].forEach(p => { nextMap[p.id] = true; });
             }
             skillsChallengeData.participants = nextMap;
             saveState();
             renderSkillsChallenge();
-            showToast(stateBool ? 'All 24 players added to Skills Challenge' : 'Cleared Skills participants');
+            showToast(stateBool ? `All ${totalField} players added to Skills Challenge` : 'Cleared Skills participants');
         }
         window.setAllSkillsParticipants = setAllSkillsParticipants;
 
@@ -2786,7 +2903,10 @@
             const partMap = skillsChallengeData.participants || {};
             const activePlayers = allPlayers.filter(p => !!partMap[p.id]);
             const stations = skillsChallengeData.stations || [];
-            const ptsTable = skillsChallengeData.placementPoints || [24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+            const defaultPtsTable = Array.from({ length: allPlayers.length }, (_, idx) => allPlayers.length - idx);
+            const ptsTable = (Array.isArray(skillsChallengeData.placementPoints) && skillsChallengeData.placementPoints.length >= allPlayers.length)
+                ? skillsChallengeData.placementPoints
+                : defaultPtsTable;
 
             const playerMap = {};
             activePlayers.forEach(p => {
@@ -2935,7 +3055,7 @@
                         <!-- Participant Selection & Station Score Entry -->
                         <div class="flex space-x-2">
                             <button onclick="setAllSkillsParticipants(true)" class="flex-1 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-800/60 text-emerald-300 text-[11px] font-bold">
-                                Select All 24 Players
+                                Select All ${calc.allPlayers.length} Players
                             </button>
                             <button onclick="setAllSkillsParticipants(false)" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-semibold">
                                 Clear All
