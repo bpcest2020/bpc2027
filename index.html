@@ -218,6 +218,10 @@
                 <i class="fa-solid fa-envelope-open-text text-base mb-0.5"></i>
                 <span class="text-[10px] font-bold">Invitation</span>
             </button>
+            <button onclick="switchTab('partners')" id="nav-partners" class="flex-shrink-0 flex flex-col items-center text-slate-400 hover:text-white transition py-1 px-3 min-w-[68px]">
+                <i class="fa-solid fa-handshake text-base mb-0.5"></i>
+                <span class="text-[10px] font-medium">Partners</span>
+            </button>
             <button onclick="switchTab('eventatglance')" id="nav-eventatglance" class="flex-shrink-0 flex flex-col items-center text-slate-400 hover:text-white transition py-1 px-3 min-w-[82px]">
                 <i class="fa-solid fa-calendar-days text-base mb-0.5"></i>
                 <span class="text-[10px] font-medium">EventAtGlance</span>
@@ -854,6 +858,15 @@
         };
         let indFormatWeights = { ...DEFAULT_IND_FORMAT_WEIGHTS };
         let customLogoUrl = '';
+        let eventPartners = [
+            {
+                id: 'partner_phigolf',
+                name: 'Phigolf',
+                url: 'https://phigolf.com/',
+                logo: './partner_phigolf.png',
+                tier: 'Official Partner'
+            }
+        ];
         let uploadedMedia = [];
 
         let rosters = JSON.parse(JSON.stringify(initialPreDraftRosters));
@@ -935,6 +948,9 @@
                     if (parsed.customLogoUrl) {
                         customLogoUrl = parsed.customLogoUrl;
                     }
+                    if (Array.isArray(parsed.eventPartners)) {
+                        eventPartners = parsed.eventPartners;
+                    }
                 }
             } catch (e) {
                 console.error('Failed to load saved state', e);
@@ -993,6 +1009,9 @@
             if (parsed.customLogoUrl !== undefined) {
                 customLogoUrl = parsed.customLogoUrl;
                 applyLogoSource();
+            }
+            if (Array.isArray(parsed.eventPartners)) {
+                eventPartners = parsed.eventPartners;
             }
             if (Array.isArray(parsed.uploadedMedia)) {
                 uploadedMedia = parsed.uploadedMedia;
@@ -1522,7 +1541,7 @@
 
         function switchTab(tab) {
             activeTab = tab;
-            const navIds = ['invitation', 'eventatglance', 'weekatglance', 'venues', 'format', 'rules', 'pastresults', 'handicaps', 'bpcname', 'bpclogo', 'roster', 'leaderboard', 'indleaders', 'skins', 'optskins', 'kodak', 'skills', 'matches', 'picsvids', 'course'];
+            const navIds = ['invitation', 'partners', 'eventatglance', 'weekatglance', 'venues', 'format', 'rules', 'pastresults', 'handicaps', 'bpcname', 'bpclogo', 'roster', 'leaderboard', 'indleaders', 'skins', 'optskins', 'kodak', 'skills', 'matches', 'picsvids', 'course'];
             navIds.forEach(id => {
                 const btn = document.getElementById(`nav-${id}`);
                 if (!btn) return;
@@ -1547,6 +1566,7 @@
         function renderCurrentView() {
             switch (activeTab) {
                 case 'invitation': renderInvitation(); break;
+                case 'partners': renderEventPartners(); break;
                 case 'eventatglance': renderEventAtGlance(); break;
                 case 'weekatglance': renderWeekAtGlance(); break;
                 case 'venues': renderVenues(); break;
@@ -4280,6 +4300,182 @@
             `;
         }
 
+        // --- Event Partners Page (Admin Add/Edit/Reorder/Remove, Cloud-Synced) ---
+        function handlePartnerLogoFallback(imgEl, fallbackId) {
+            if (!imgEl) return;
+            imgEl.style.display = 'none';
+            const fb = document.getElementById(fallbackId);
+            if (fb) fb.classList.remove('hidden');
+        }
+        window.handlePartnerLogoFallback = handlePartnerLogoFallback;
+
+        function addEventPartner() {
+            if (!isAdmin) return;
+            eventPartners.push({
+                id: `partner_${Date.now()}`,
+                name: 'New Partner',
+                url: 'https://',
+                logo: './partner_new.png',
+                tier: 'Event Partner'
+            });
+            saveState();
+            renderEventPartners();
+            showToast('New partner added');
+        }
+        window.addEventPartner = addEventPartner;
+
+        function updateEventPartnerField(idx, field, val) {
+            if (!isAdmin || !eventPartners[idx]) return;
+            eventPartners[idx][field] = String(val || '').trim();
+            saveState();
+            if (field === 'logo') renderEventPartners();
+            showToast('Partner updated');
+        }
+        window.updateEventPartnerField = updateEventPartnerField;
+
+        function moveEventPartner(idx, delta) {
+            if (!isAdmin) return;
+            const target = idx + delta;
+            if (target < 0 || target >= eventPartners.length) return;
+            const temp = eventPartners[idx];
+            eventPartners[idx] = eventPartners[target];
+            eventPartners[target] = temp;
+            saveState();
+            renderEventPartners();
+            showToast('Partner order updated');
+        }
+        window.moveEventPartner = moveEventPartner;
+
+        function removeEventPartner(idx) {
+            if (!isAdmin || !eventPartners[idx]) return;
+            eventPartners.splice(idx, 1);
+            saveState();
+            renderEventPartners();
+            showToast('Partner removed');
+        }
+        window.removeEventPartner = removeEventPartner;
+
+        function renderEventPartners() {
+            const container = document.getElementById('main-view-container');
+            const cardsHtml = eventPartners.map((p, idx) => {
+                const safeName = (p.name || 'Partner').replace(/"/g, '&quot;');
+                const safeUrl = (p.url || '').trim();
+                const safeLogo = (p.logo || '').trim();
+                const safeTier = (p.tier || '').trim();
+                const fallbackId = `partner-fb-${p.id || idx}`;
+
+                if (isAdmin) {
+                    return `
+                        <div class="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-3.5 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Partner #${idx + 1}</span>
+                                <div class="flex items-center space-x-1">
+                                    <button onclick="moveEventPartner(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 flex items-center justify-center text-[10px]" title="Move Up">
+                                        <i class="fa-solid fa-arrow-up"></i>
+                                    </button>
+                                    <button onclick="moveEventPartner(${idx}, 1)" ${idx === eventPartners.length - 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200 flex items-center justify-center text-[10px]" title="Move Down">
+                                        <i class="fa-solid fa-arrow-down"></i>
+                                    </button>
+                                    <button onclick="removeEventPartner(${idx})" class="w-7 h-7 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-800/60 text-rose-300 flex items-center justify-center text-[10px]" title="Remove Partner">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="w-full h-24 bg-white rounded-xl flex items-center justify-center p-3 overflow-hidden border border-slate-200">
+                                ${safeLogo ? `<img src="${safeLogo}" alt="${safeName}" class="max-h-full max-w-full object-contain" onerror="handlePartnerLogoFallback(this, '${fallbackId}')">` : ''}
+                                <div id="${fallbackId}" class="${safeLogo ? 'hidden' : ''} text-center">
+                                    <span class="font-extrabold text-slate-800 text-sm">${safeName}</span>
+                                    <span class="block text-[9px] text-slate-500 mt-0.5">${safeLogo || 'No logo set'}</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-2 text-[11px]">
+                                <div>
+                                    <label class="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">Company Name</label>
+                                    <input type="text" value="${safeName}" onchange="updateEventPartnerField(${idx}, 'name', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold focus:outline-none focus:border-amber-400">
+                                </div>
+                                <div>
+                                    <label class="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">Website URL</label>
+                                    <input type="text" value="${safeUrl}" onchange="updateEventPartnerField(${idx}, 'url', this.value)" placeholder="https://example.com" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sky-300 focus:outline-none focus:border-amber-400">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">Logo File / URL</label>
+                                        <input type="text" value="${safeLogo}" onchange="updateEventPartnerField(${idx}, 'logo', this.value)" placeholder="./partner_name.png" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-amber-400">
+                                    </div>
+                                    <div>
+                                        <label class="text-[9px] font-bold uppercase text-slate-400 block mb-0.5">Tier / Badge (Optional)</label>
+                                        <input type="text" value="${safeTier}" onchange="updateEventPartnerField(${idx}, 'tier', this.value)" placeholder="Official Partner" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-amber-300 focus:outline-none focus:border-amber-400">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const cardInner = `
+                    <div class="w-full h-24 bg-white rounded-xl flex items-center justify-center p-3 overflow-hidden shadow-inner">
+                        ${safeLogo ? `<img src="${safeLogo}" alt="${safeName}" class="max-h-full max-w-full object-contain" onerror="handlePartnerLogoFallback(this, '${fallbackId}')">` : ''}
+                        <div id="${fallbackId}" class="${safeLogo ? 'hidden' : ''} text-center">
+                            <span class="font-black text-slate-800 text-base tracking-tight">${safeName}</span>
+                        </div>
+                    </div>
+                    <div class="w-full flex items-center justify-between gap-2 pt-2">
+                        <div class="min-w-0">
+                            <h3 class="font-extrabold text-white text-sm truncate">${safeName}</h3>
+                            ${safeTier ? `<span class="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">${safeTier}</span>` : ''}
+                        </div>
+                        ${safeUrl ? `<span class="text-[10px] font-bold text-emerald-400 flex-shrink-0">Visit <i class="fa-solid fa-arrow-up-right-from-square ml-0.5"></i></span>` : ''}
+                    </div>
+                `;
+
+                if (safeUrl) {
+                    return `
+                        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer"
+                           class="block bg-slate-900/90 border border-slate-700/80 hover:border-emerald-500/60 rounded-2xl p-3.5 shadow-lg transition active:scale-[0.99]">
+                            ${cardInner}
+                        </a>
+                    `;
+                }
+
+                return `
+                    <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 shadow-lg">
+                        ${cardInner}
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-5 shadow-lg space-y-4 text-xs text-slate-300 leading-relaxed">
+                    <div class="border-b border-slate-700 pb-3 flex justify-between items-center gap-2">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Official Sponsors &amp; Supporters</span>
+                            <h2 class="text-lg font-extrabold text-white mt-0.5">Event Partners</h2>
+                        </div>
+                        ${isAdmin ? `
+                            <button onclick="addEventPartner()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition flex items-center space-x-1.5 flex-shrink-0">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Add Partner</span>
+                            </button>
+                        ` : ''}
+                    </div>
+
+                    <p class="text-[11px] text-slate-400">Tap any partner card to visit their website. Thank you to our sponsors for supporting the 2027 Burnie-Port Cup!</p>
+
+                    <div class="space-y-3">
+                        ${cardsHtml || `
+                            <div class="bg-slate-900/70 border border-dashed border-slate-700 rounded-xl p-6 text-center text-slate-400">
+                                <i class="fa-solid fa-handshake text-2xl text-slate-500 mb-1.5"></i>
+                                <p class="font-semibold text-slate-300">No event partners listed yet.</p>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+        window.renderEventPartners = renderEventPartners;
+
         // --- Pics/Vids Gallery & Cloudinary Uploader ---
         async function handleMediaUpload(event) {
             const files = Array.from(event.target.files || []);
@@ -5028,6 +5224,7 @@
                 venueHouses,
                 indFormatWeights,
                 customLogoUrl,
+                eventPartners,
                 uploadedMedia
             };
         }
@@ -5153,6 +5350,7 @@
                     if (parsed.venueHouses) venueHouses = parsed.venueHouses;
                     if (parsed.indFormatWeights) indFormatWeights = Object.assign({ ...DEFAULT_IND_FORMAT_WEIGHTS }, parsed.indFormatWeights);
                     if (parsed.customLogoUrl !== undefined) customLogoUrl = parsed.customLogoUrl;
+                    if (Array.isArray(parsed.eventPartners)) eventPartners = parsed.eventPartners;
                     saveState();
                     applyLogoSource();
                     renderCurrentView();
