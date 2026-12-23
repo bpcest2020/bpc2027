@@ -802,7 +802,8 @@
         let sessionLocks = { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false };
         let skinsConfig = {
             entryFees: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 },
-            participants: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} }
+            participants: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} },
+            modes: { 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} }
         };
         let activeSkinsSession = 1;
         let skinsViewMode = 'session';
@@ -910,6 +911,7 @@
                     if (parsed.skinsConfig) {
                         skinsConfig.entryFees = Object.assign({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 }, parsed.skinsConfig.entryFees || {});
                         skinsConfig.participants = Object.assign({ 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} }, parsed.skinsConfig.participants || {});
+                        skinsConfig.modes = Object.assign({ 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} }, parsed.skinsConfig.modes || {});
                     }
                     if (parsed.optionalSkinsRounds) {
                         [1, 2, 3].forEach(r => {
@@ -967,6 +969,7 @@
             if (parsed.skinsConfig) {
                 skinsConfig.entryFees = Object.assign({ 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10 }, parsed.skinsConfig.entryFees || {});
                 skinsConfig.participants = Object.assign({ 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} }, parsed.skinsConfig.participants || {});
+                skinsConfig.modes = Object.assign({ 1: {}, 2: {}, 3: {}, 4: {}, 5: {}, 6: {} }, parsed.skinsConfig.modes || {});
             }
             if (parsed.optionalSkinsRounds) {
                 [1, 2, 3].forEach(r => {
@@ -2218,11 +2221,25 @@
         function toggleSkinParticipant(s, pid) {
             if (!isAdmin) return;
             if (!skinsConfig.participants[s]) skinsConfig.participants[s] = {};
+            if (!skinsConfig.modes[s]) skinsConfig.modes[s] = {};
             skinsConfig.participants[s][pid] = !skinsConfig.participants[s][pid];
+            if (skinsConfig.participants[s][pid] && !skinsConfig.modes[s][pid]) {
+                skinsConfig.modes[s][pid] = 'NET';
+            }
             saveState();
             renderSkins();
         }
         window.toggleSkinParticipant = toggleSkinParticipant;
+
+        function setSkinParticipantMode(s, pid, mode) {
+            if (!isAdmin) return;
+            if (!skinsConfig.modes[s]) skinsConfig.modes[s] = {};
+            skinsConfig.modes[s][pid] = mode === 'GROSS' ? 'GROSS' : 'NET';
+            saveState();
+            renderSkins();
+            showToast(`Set to ${skinsConfig.modes[s][pid]} Skins`);
+        }
+        window.setSkinParticipantMode = setSkinParticipantMode;
 
         function updateSkinsFee(s, val) {
             if (!isAdmin) return;
@@ -2238,61 +2255,103 @@
             const c = sessionCourses[s];
             const fee = Number(skinsConfig.entryFees[s]) || 0;
             const partMap = skinsConfig.participants[s] || {};
+            const modeMap = skinsConfig.modes[s] || {};
             const allPlayers = [
                 ...rosters.burnie.map(p => ({ ...p, team: 'burnie' })),
                 ...rosters.port.map(p => ({ ...p, team: 'port' }))
             ];
-            const entered = allPlayers.filter(p => !!partMap[p.id]);
-            const pot = entered.length * fee;
+            const getMode = (pid) => (modeMap[pid] === 'GROSS' ? 'GROSS' : 'NET');
+            const enteredNet = allPlayers.filter(p => !!partMap[p.id] && getMode(p.id) === 'NET');
+            const enteredGross = allPlayers.filter(p => !!partMap[p.id] && getMode(p.id) === 'GROSS');
+            const netPot = enteredNet.length * fee;
+            const grossPot = enteredGross.length * fee;
 
             const sessionMatches = matches.filter(m => m.session === s);
             const isTeamFormat = TEAM_ENTRY_FORMATS.includes(getSessionFormatName(s));
 
-            // Compute hole-by-hole net scores for entered players (using 9H CH & player's effective tee)
-            const holeWinners = [];
-            const skinsWonByPlayer = {};
-            entered.forEach(p => { skinsWonByPlayer[p.id] = 0; });
+            const computePool = (poolPlayers, isGross) => {
+                const holeWinners = [];
+                const skinsWonByPlayer = {};
+                poolPlayers.forEach(p => { skinsWonByPlayer[p.id] = 0; });
 
-            if (!isTeamFormat && entered.length >= 2) {
-                for (let h = 0; h < 9; h++) {
-                    const holeNetEntries = [];
-                    entered.forEach(p => {
-                        const m = sessionMatches.find(match => match.burnie.includes(p.id) || match.port.includes(p.id));
-                        if (!m || !m.scores[h]) return;
-                        const side = m.burnie.includes(p.id) ? 'burnie' : 'port';
-                        const gross = m.scores[h][side] && m.scores[h][side][p.id];
-                        if (gross === undefined || gross === '') return;
-                        const effTee = getPlayerEffectiveTee(s, p.id, m);
-                        const ch = calculateNineHoleCH(p.hcp, s, effTee);
-                        const str = getHoleStrokesForMH(ch, s, h);
-                        holeNetEntries.push({ player: p, net: parseInt(gross, 10) - str });
-                    });
-                    if (holeNetEntries.length > 0) {
-                        const minNet = Math.min(...holeNetEntries.map(e => e.net));
-                        const tied = holeNetEntries.filter(e => e.net === minNet);
-                        if (tied.length === 1) {
-                            skinsWonByPlayer[tied[0].player.id]++;
-                            holeWinners.push({ hole: c.holes[h].num, winner: tied[0].player.name, net: minNet });
-                        } else {
-                            holeWinners.push({ hole: c.holes[h].num, winner: 'Carry / Tie', net: minNet });
+                if (!isTeamFormat && poolPlayers.length >= 2) {
+                    for (let h = 0; h < 9; h++) {
+                        const entries = [];
+                        poolPlayers.forEach(p => {
+                            const m = sessionMatches.find(match => match.burnie.includes(p.id) || match.port.includes(p.id));
+                            if (!m || !m.scores[h]) return;
+                            const side = m.burnie.includes(p.id) ? 'burnie' : 'port';
+                            const gross = m.scores[h][side] && m.scores[h][side][p.id];
+                            if (gross === undefined || gross === '') return;
+                            const grossNum = parseInt(gross, 10);
+                            if (isGross) {
+                                entries.push({ player: p, score: grossNum });
+                            } else {
+                                const effTee = getPlayerEffectiveTee(s, p.id, m);
+                                const ch = calculateNineHoleCH(p.hcp, s, effTee);
+                                const str = getHoleStrokesForMH(ch, s, h);
+                                entries.push({ player: p, score: grossNum - str });
+                            }
+                        });
+                        if (entries.length > 0) {
+                            const minScore = Math.min(...entries.map(e => e.score));
+                            const tied = entries.filter(e => e.score === minScore);
+                            if (tied.length === 1) {
+                                skinsWonByPlayer[tied[0].player.id]++;
+                                holeWinners.push({ hole: c.holes[h].num, winner: tied[0].player.name, score: minScore });
+                            } else {
+                                holeWinners.push({ hole: c.holes[h].num, winner: 'Carry / Tie', score: minScore });
+                            }
                         }
                     }
                 }
-            }
+                const totalSkins = Object.values(skinsWonByPlayer).reduce((a, b) => a + b, 0);
+                const pot = poolPlayers.length * fee;
+                const perSkinVal = totalSkins > 0 ? (pot / totalSkins) : 0;
+                return { holeWinners, skinsWonByPlayer, totalSkins, pot, perSkinVal };
+            };
 
-            const totalSkins = Object.values(skinsWonByPlayer).reduce((a, b) => a + b, 0);
-            const perSkinVal = totalSkins > 0 ? (pot / totalSkins) : 0;
+            const netPool = computePool(enteredNet, false);
+            const grossPool = computePool(enteredGross, true);
+
+            const renderHoleResultsBlock = (title, labelWord, colorClass, winners) => {
+                if (!winners.length) return '';
+                return `
+                    <div class="bg-slate-900/70 border border-slate-700/60 rounded-xl p-3 space-y-1">
+                        <span class="text-[10px] font-bold uppercase ${colorClass} block">${title}</span>
+                        ${winners.map(hw => `
+                            <div class="flex justify-between text-[11px] py-0.5 border-b border-slate-800/60 last:border-0">
+                                <span class="text-slate-400">Hole ${hw.hole} (${labelWord} ${hw.score})</span>
+                                <span class="font-bold ${hw.winner === 'Carry / Tie' ? 'text-slate-500' : colorClass}">${hw.winner}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            };
 
             container.innerHTML = `
                 <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-3 text-xs">
                     <div class="border-b border-slate-700 pb-2.5 flex justify-between items-center">
                         <div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">9-Hole CH Net Skins</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Separate NET & GROSS Pools</span>
                             <h2 class="text-base font-extrabold text-white">BPC Session Skins</h2>
                         </div>
                         <div class="text-right">
-                            <span class="text-[10px] text-slate-400 block">Session Pot</span>
-                            <span class="text-sm font-black text-emerald-400">$${pot.toFixed(0)}</span>
+                            <span class="text-[10px] text-slate-400 block">Total Entry</span>
+                            <span class="text-sm font-black text-white">$${(netPot + grossPot).toFixed(0)}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="bg-emerald-950/50 border border-emerald-800/60 rounded-xl p-2.5 text-center">
+                            <span class="text-[9px] font-bold uppercase text-emerald-400 block">NET Pot (${enteredNet.length} In)</span>
+                            <span class="text-base font-black text-emerald-300">$${netPot.toFixed(0)}</span>
+                            <span class="text-[9px] text-slate-400 block">$${netPool.perSkinVal.toFixed(2)} / skin</span>
+                        </div>
+                        <div class="bg-amber-950/40 border border-amber-700/60 rounded-xl p-2.5 text-center">
+                            <span class="text-[9px] font-bold uppercase text-amber-400 block">GROSS Pot (${enteredGross.length} In)</span>
+                            <span class="text-base font-black text-amber-300">$${grossPot.toFixed(0)}</span>
+                            <span class="text-[9px] text-slate-400 block">$${grossPool.perSkinVal.toFixed(2)} / skin</span>
                         </div>
                     </div>
 
@@ -2316,39 +2375,41 @@
                     ` : ''}
 
                     <div class="space-y-1.5">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Participants & Payouts (${entered.length} Entered • $${perSkinVal.toFixed(2)}/skin)</span>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Participants & Payouts (${enteredNet.length + enteredGross.length} Entered)</span>
                         ${allPlayers.map(p => {
                             const isIn = !!partMap[p.id];
                             if (!isIn && !isAdmin) return '';
-                            const skinsWon = skinsWonByPlayer[p.id] || 0;
-                            const payout = skinsWon * perSkinVal;
+                            const mode = getMode(p.id);
+                            const isGross = mode === 'GROSS';
+                            const pool = isGross ? grossPool : netPool;
+                            const skinsWon = isIn ? (pool.skinsWonByPlayer[p.id] || 0) : 0;
+                            const payout = skinsWon * pool.perSkinVal;
                             return `
-                                <div class="flex justify-between items-center bg-slate-900/80 border border-slate-700/60 px-3 py-2 rounded-xl">
-                                    <div class="flex items-center space-x-2 min-w-0">
-                                        ${isAdmin ? `<input type="checkbox" ${isIn ? 'checked' : ''} onchange="toggleSkinParticipant(${s}, '${p.id}')" class="accent-emerald-500">` : ''}
+                                <div class="flex justify-between items-center gap-2 bg-slate-900/80 border border-slate-700/60 px-3 py-2 rounded-xl">
+                                    <div class="flex items-center space-x-2 min-w-0 flex-1">
+                                        ${isAdmin ? `<input type="checkbox" ${isIn ? 'checked' : ''} onchange="toggleSkinParticipant(${s}, '${p.id}')" class="accent-emerald-500 flex-shrink-0">` : ''}
                                         ${getAvatarHtml(p, p.team === 'burnie' ? 'border-emerald-500' : 'border-purple-500')}
                                         <span class="font-bold text-white truncate">${p.name}</span>
                                     </div>
-                                    <div class="text-right flex-shrink-0">
-                                        <span class="text-slate-300 font-semibold mr-2">${skinsWon} skin${skinsWon === 1 ? '' : 's'}</span>
-                                        <span class="font-extrabold text-emerald-400">$${payout.toFixed(2)}</span>
+                                    <div class="flex items-center space-x-2 flex-shrink-0">
+                                        ${isAdmin ? `
+                                            <select onchange="setSkinParticipantMode(${s}, '${p.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-0.5 text-[10px] font-bold ${isGross ? 'text-amber-300' : 'text-emerald-300'} focus:outline-none">
+                                                <option value="NET" ${!isGross ? 'selected' : ''}>NET</option>
+                                                <option value="GROSS" ${isGross ? 'selected' : ''}>GROSS</option>
+                                            </select>
+                                        ` : `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${isGross ? 'bg-amber-950 text-amber-300 border border-amber-700/60' : 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'}">${mode}</span>`}
+                                        <div class="text-right min-w-[66px]">
+                                            <span class="text-slate-300 font-semibold block leading-tight text-[10px]">${skinsWon} skin${skinsWon === 1 ? '' : 's'}</span>
+                                            <span class="font-extrabold ${isGross ? 'text-amber-400' : 'text-emerald-400'}">$${payout.toFixed(2)}</span>
+                                        </div>
                                     </div>
                                 </div>
                             `;
                         }).join('')}
                     </div>
 
-                    ${holeWinners.length > 0 ? `
-                        <div class="bg-slate-900/70 border border-slate-700/60 rounded-xl p-3 space-y-1">
-                            <span class="text-[10px] font-bold uppercase text-amber-400 block">Hole-by-Hole Skins Results</span>
-                            ${holeWinners.map(hw => `
-                                <div class="flex justify-between text-[11px] py-0.5 border-b border-slate-800/60 last:border-0">
-                                    <span class="text-slate-400">Hole ${hw.hole} (Net ${hw.net})</span>
-                                    <span class="font-bold ${hw.winner === 'Carry / Tie' ? 'text-slate-500' : 'text-emerald-300'}">${hw.winner}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    ` : ''}
+                    ${renderHoleResultsBlock('NET Skins Hole-by-Hole Results', 'Net', 'text-emerald-300', netPool.holeWinners)}
+                    ${renderHoleResultsBlock('GROSS Skins Hole-by-Hole Results', 'Gross', 'text-amber-300', grossPool.holeWinners)}
                 </div>
             `;
         }
